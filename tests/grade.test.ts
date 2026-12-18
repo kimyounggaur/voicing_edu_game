@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ALL_PROBLEMS, PROBLEMS_BY_ID, canonicalVoicing, validRoots } from "@/lib/music";
-import { isCorrect } from "@/lib/grade";
+import { ALL_CHORDS, CHORDS_BY_ID, placements, SHAPES } from "@/lib/music";
+import { judge } from "@/lib/grade";
 
-const P = (id: string) => PROBLEMS_BY_ID.get(id)!;
+const P = (id: string) => CHORDS_BY_ID.get(id.split("/")[0])!;
+const isCorrect = (chord: ReturnType<typeof P>, notes:readonly number[]) => judge(chord,notes).ok;
 
 describe("채점", () => {
   it("Dm7 1-7-3: D3, C4, F4는 정답", () => {
@@ -15,18 +16,14 @@ describe("채점", () => {
   });
 
   it("옥타브를 옮겨도 정답 (건반 안의 모든 자리)", () => {
-    for (const p of ALL_PROBLEMS) {
-      const [r, a, b] = canonicalVoicing(p);
-      for (const root of validRoots(p)) {
-        const shift = root - r;
-        expect(isCorrect(p, [r + shift, a + shift, b + shift])).toBe(true);
-      }
+    for (const chord of ALL_CHORDS) for(const p of placements(chord)) {
+      expect(isCorrect(chord,p.notes)).toBe(true);
     }
   });
 
   it("한 음이라도 다르면 오답", () => {
-    for (const p of ALL_PROBLEMS) {
-      const v = canonicalVoicing(p);
+    for (const p of ALL_CHORDS) for(const shape of SHAPES) {
+      const v = placements(p,shape)[0].notes;
       for (let i = 0; i < 3; i++) {
         for (const d of [-2, -1, 1, 2]) {
           const w = [...v];
@@ -38,9 +35,9 @@ describe("채점", () => {
     }
   });
 
-  it("모양이 다르면 오답 (1-3-7 문제에 1-7-3을 누름)", () => {
-    expect(isCorrect(P("Dm7/137"), canonicalVoicing(P("Dm7/173")))).toBe(false);
-    expect(isCorrect(P("Dm7/173"), canonicalVoicing(P("Dm7/137")))).toBe(false);
+  it("코드만 맞으면 반대 쉘 모양도 정답", () => {
+    expect(isCorrect(P("Dm7/137"), placements(P("Dm7"),"173")[0].notes)).toBe(true);
+    expect(isCorrect(P("Dm7/173"), placements(P("Dm7"),"137")[0].notes)).toBe(true);
   });
 
   it("같은 음 이름이어도 루트가 맨 아래가 아니면 오답", () => {

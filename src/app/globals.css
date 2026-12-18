@@ -102,3 +102,12 @@ button:focus-visible {
   100% { transform: scale(1); }
 }
 .pop { animation: pop 0.25s ease-out; }
+
+/* Safe area edges rotate with a touch-oriented portrait device. */
+[data-rotated="yes"] .safe {
+  padding: max(8px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-top));
+}
+.logical-viewport { overflow: hidden; }
+.storage-warning { position: absolute; left: 12px; bottom: 4px; z-index: 60; pointer-events: none; font-size: 12px; color: var(--ivory); background: var(--ink); border: 1px solid var(--brass); border-radius: 6px; padding: 3px 8px; }
+button:disabled { cursor: not-allowed; }

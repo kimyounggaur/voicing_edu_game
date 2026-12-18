@@ -1,106 +1,91 @@
+import { KEY_ORDER, chordsForKey, type KeyName, type Chord } from "./music";
 import { CONFIG } from "./config";
-import type { KeyName, Problem } from "./music";
-import type { StatsMap } from "./stats";
+import { nextRandom } from "./rng";
+import { statLinkId } from "./stats";
 
-/**
- * 출제 (설계서 10장)
- * - 판을 시작할 때 복습 목록 문제부터 최대 5개
- * - 같은 판에서 틀린 문제는 3문제 뒤에 다시 (그 문제를 포함해 3번째 다음 문제)
- * - 그 밖에는 비중을 두고 무작위: 보통 1, 가장 최근에 연 조 2, 복습 목록 3
- * - 같은 문제가 연달아 나오지 않음
- */
-export class QuestionPicker {
-  private issued = 0;
-  private last: string | null = null;
-  private reviewFirst: Problem[];
-  private scheduled = new Map<number, Problem>();
-  private byId: Map<string, Problem>;
+export interface Link {fromId: string; toId: string}
+export const linkId = statLinkId;
+export interface ReviewEntry {inReview: boolean; lastPlayed: string | null}
+export type ReviewMap = Readonly<Record<string, ReviewEntry>>;
 
-  constructor(
-    private pool: Problem[],
-    private opts: {
-      recentKey: KeyName | null;
-      stats: () => StatsMap;
-      rng: () => number;
-    },
-  ) {
-    if (pool.length < 2) throw new Error("문제 묶음이 너무 작습니다");
-    this.byId = new Map(pool.map((p) => [p.id, p]));
-    const stats = opts.stats();
-    this.reviewFirst = pool
-      .filter((p) => stats[p.id]?.inReview)
-      .sort((a, b) => {
-        const la = stats[a.id]?.lastPlayed ?? "";
-        const lb = stats[b.id]?.lastPlayed ?? "";
-        return la < lb ? -1 : la > lb ? 1 : a.id < b.id ? -1 : 1;
-      })
-      .slice(0, CONFIG.reviewFirstMax);
+/** Ordered intersection: merely unlocking a key does not make it playable. */
+export function eligibleKeys(unlockedCount: number, learnedKeys: readonly KeyName[]): KeyName[] {
+  return KEY_ORDER.slice(0, Math.max(0, Math.floor(unlockedCount))).filter(key => learnedKeys.includes(key));
+}
+export function possibleLinks(keys: readonly KeyName[]): Link[] {
+  const ordered = KEY_ORDER.filter(key => keys.includes(key));
+  const bundles = ordered.map(chordsForKey);
+  return bundles.flatMap(([ii,v,i], index) => [
+    {fromId:ii.id,toId:v.id}, {fromId:v.id,toId:i.id},
+    ...bundles.filter((_,other) => other !== index || ordered.length === 1).map(([to]) => ({fromId:i.id,toId:to.id}))
+  ]);
+}
+
+/** The oldest missing date sorts first. Tie breaks use deterministic ID code units. */
+export function planReview(keys: readonly KeyName[], review: ReviewMap): KeyName[] {
+  const chords = keys.flatMap(chordsForKey);
+  const byId = new Map(chords.map(chord => [chord.id, chord]));
+  const links = possibleLinks(keys).filter(link => review[linkId(link.fromId,link.toId)]?.inReview);
+  links.sort((a,b) => {
+    const aId = linkId(a.fromId,a.toId), bId = linkId(b.fromId,b.toId);
+    const ad = review[aId]?.lastPlayed ?? "", bd = review[bId]?.lastPlayed ?? "";
+    return ad < bd ? -1 : ad > bd ? 1 : aId < bId ? -1 : aId > bId ? 1 : 0;
+  });
+  const plan: KeyName[] = [];
+  for (const link of links) {
+    const flat = plan.flatMap(chordsForKey);
+    if (flat.some((chord, idx) => chord.id === link.fromId && flat[idx+1]?.id === link.toId)) continue;
+    const from = byId.get(link.fromId)!, to = byId.get(link.toId)!;
+    const addition: KeyName[] = from.degree !== "I" ? [from.key] : plan.at(-1) === from.key ? [to.key] : [from.key,to.key];
+    if (plan.length + addition.length > CONFIG.reviewFirstMax) break;
+    plan.push(...addition);
   }
+  return plan;
+}
 
-  /** 지금까지 낸 문제 수 */
-  get count(): number {
-    return this.issued;
+export interface PickerState {
+  readonly keys: readonly KeyName[];
+  readonly seed:number;
+  readonly lastKey:KeyName | null;
+  readonly queue:readonly Chord[];
+  readonly reviewKeys:readonly KeyName[];
+}
+export function weightOfKey(key:KeyName, keys:readonly KeyName[]):number {
+  return key === keys.at(-1) ? CONFIG.weights.recentKey : CONFIG.weights.normal;
+}
+export function weightedKey(keys:readonly KeyName[], lastKey:KeyName|null, value:number):KeyName {
+  if (!keys.length) throw new Error("배운 조가 없습니다.");
+  if (keys.length===1) return keys[0];
+  const candidates = keys.filter(key => key!==lastKey);
+  const total = candidates.reduce((sum,key) => sum+weightOfKey(key,keys),0);
+  let remaining = Math.max(0,Math.min(value,1-Number.EPSILON))*total;
+  for (const key of candidates) {
+    remaining-=weightOfKey(key,keys);
+    if (remaining<0) return key;
   }
-
-  next(): Problem {
-    const slot = this.issued;
-    let problem: Problem | undefined;
-
-    const due = this.scheduled.get(slot);
-    if (due) {
-      this.scheduled.delete(slot);
-      if (due.id !== this.last) problem = due;
-      else this.schedule(due, slot + 1);
-    }
-    while (!problem && this.reviewFirst.length > 0) {
-      const cand = this.reviewFirst.shift()!;
-      const waiting = [...this.scheduled.values()].some((p) => p.id === cand.id);
-      if (cand.id !== this.last && !waiting) problem = cand;
-    }
-    if (!problem) problem = this.weightedPick();
-
-    this.issued += 1;
-    this.last = problem.id;
-    return problem;
+  return candidates[candidates.length-1];
+}
+/** Fill in indivisible ii–V–I bundles. No random consumption during peek or rendering. */
+export function fillPicker(picker:PickerState, minimum:number=CONFIG.futureCodesMin):PickerState {
+  if (!picker.keys.length) throw new Error("배운 조가 없습니다.");
+  let {seed,lastKey}=picker;
+  const queue = [...picker.queue];
+  while (queue.length < minimum) {
+    const rand = nextRandom(seed);
+    seed=rand.seed;
+    lastKey=weightedKey(picker.keys,lastKey,rand.value);
+    queue.push(...chordsForKey(lastKey));
   }
-
-  /** 방금 낸 문제의 결과. 틀렸으면 3문제 뒤에 다시 냄 */
-  report(problemId: string, correct: boolean): void {
-    if (correct) return;
-    const p = this.byId.get(problemId);
-    if (!p) return;
-    const questionIndex = this.issued - 1;
-    this.schedule(p, questionIndex + CONFIG.retryAfter);
-  }
-
-  private schedule(p: Problem, slot: number): void {
-    // 이미 다른 문제가 잡혀 있으면 그다음 자리로
-    for (const [k, v] of this.scheduled) if (v.id === p.id && k >= slot) return;
-    let s = slot;
-    while (this.scheduled.has(s)) s += 1;
-    this.scheduled.set(s, p);
-  }
-
-  weightOf(p: Problem): number {
-    const stats = this.opts.stats();
-    const w = CONFIG.weights;
-    if (stats[p.id]?.inReview) return w.review;
-    if (this.opts.recentKey && p.chord.key === this.opts.recentKey) return w.recentKey;
-    return w.normal;
-  }
-
-  private weightedPick(): Problem {
-    // 다시 낼 차례를 기다리는 문제는 그 자리에서 나오도록 무작위에서 뺌
-    const waiting = new Set([...this.scheduled.values()].map((p) => p.id));
-    let cands = this.pool.filter((p) => p.id !== this.last && !waiting.has(p.id));
-    if (cands.length === 0) cands = this.pool.filter((p) => p.id !== this.last);
-    const weights = cands.map((p) => this.weightOf(p));
-    const total = weights.reduce((a, b) => a + b, 0);
-    let r = this.opts.rng() * total;
-    for (let i = 0; i < cands.length; i++) {
-      r -= weights[i];
-      if (r < 0) return cands[i];
-    }
-    return cands[cands.length - 1];
-  }
+  return {...picker,seed,lastKey,queue};
+}
+export function buildPicker(options:{unlockedCount:number; learnedKeys:readonly KeyName[];review?:ReviewMap; seed:number}):PickerState {
+  const keys = eligibleKeys(options.unlockedCount,options.learnedKeys);
+  if (!keys.length) throw new Error("배운 조가 없습니다.");
+  const reviewKeys = planReview(keys,options.review??{});
+  return fillPicker({keys,seed:options.seed>>>0,lastKey:reviewKeys.at(-1)??null,queue:reviewKeys.flatMap(chordsForKey),reviewKeys},CONFIG.futureCodesMin+1);
+}
+export function takeChord(picker:PickerState):{chord:Chord;picker:PickerState} {
+  const [chord,...queue] = picker.queue;
+  if (!chord) throw new Error("출제 큐가 비었습니다.");
+  return {chord,picker:fillPicker({...picker,queue})};
 }

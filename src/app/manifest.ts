@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: APP_NAME,
     short_name: APP_NAME,
-    description: "코드 이름을 보고 쉘 보이싱을 건반에서 눌러 맞히는 콤보 게임",
+    description: "마디마다 세 음을 옮겨 ii–V–I 쉘 보이싱을 밴드와 함께 연주하는 콤보 게임",
     start_url: "./",
     scope: "./",
     display: "fullscreen",

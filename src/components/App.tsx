@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Landscape } from "@/components/Landscape";
 import { Game, type RoundResult } from "@/components/screens/Game";
 import { Home } from "@/components/screens/Home";
@@ -9,135 +9,95 @@ import { Message } from "@/components/screens/Message";
 import { Result, type ResultInfo } from "@/components/screens/Result";
 import { Settings } from "@/components/screens/Settings";
 import { piano } from "@/lib/audio";
-import { CONFIG } from "@/lib/config";
 import { KEY_ORDER, type KeyName } from "@/lib/music";
-import { accuracy } from "@/lib/score";
+import { trackScreen, type TrackedScreen } from "@/lib/metrics";
 import { T } from "@/lib/strings";
 import { useProgress } from "@/store/progress";
 
 type Screen =
-  | { name: "intro" }
-  | { name: "home" }
-  | { name: "learn"; key: KeyName; from: "home" | "intro" | "result" }
+  | { name: "intro" | "home" | "settings" | "welcome-back" | "thanks" | "recap-offer" }
+  | { name: "learn"; key: KeyName; recap?: boolean; firstBb?: boolean }
   | { name: "game"; n: number }
-  | { name: "result"; info: ResultInfo }
-  | { name: "settings" }
-  | { name: "welcome-back" }
-  | { name: "thanks" };
+  | { name: "result"; info: ResultInfo };
 
-/** 화면 흐름 (설계서 3장) */
 export function App() {
   const [ready, setReady] = useState(false);
   const [screen, setScreen] = useState<Screen>({ name: "home" });
   const sound = useProgress((s) => s.settings.sound);
-
-  // 저장된 기록을 읽은 뒤에 첫 화면을 정함
+  const storageAvailable = useProgress((s) => s.storageAvailable);
+  const decided = useRef(false);
+  const lastScreen = useRef<Screen | null>(null);
+  const serial = useRef(0);
   useEffect(() => {
     const decide = () => {
+      if (decided.current) return;
+      decided.current = true;
       const s = useProgress.getState();
       const back = s.touchOpen();
-      if (!s.introSeen) setScreen({ name: "intro" });
-      else if (back) setScreen({ name: "welcome-back" });
-      else setScreen({ name: "home" });
+      setScreen({ name: !s.introSeen ? "intro" : back ? "welcome-back" : "home" });
       setReady(true);
     };
     if (useProgress.persist.hasHydrated()) decide();
     else return useProgress.persist.onFinishHydration(decide);
   }, []);
-
+  useEffect(() => { piano.enabled = sound; }, [sound]);
   useEffect(() => {
-    piano.enabled = sound;
-  }, [sound]);
+    if (!ready || lastScreen.current === screen) return;
+    lastScreen.current = screen;
+    const name = screen.name === "thanks" ? "next-step-thanks" : screen.name;
+    if (["intro","game","result","welcome-back","next-step-thanks"].includes(name)) trackScreen(name as TrackedScreen);
+  }, [ready, screen]);
 
-  const home = () => setScreen({ name: "home" });
-  const play = () => setScreen((s) => ({ name: "game", n: s.name === "game" ? s.n + 1 : Date.now() }));
-
-  const onEnd = (r: RoundResult) => {
-    const res = useProgress.getState().finishRound(r.tally);
-    const s = useProgress.getState();
-    const blockedByLearning =
-      !res.newKey &&
-      accuracy(r.tally) >= CONFIG.unlockAccuracy &&
-      s.unlockedCount < KEY_ORDER.length &&
-      KEY_ORDER.slice(0, s.unlockedCount).some((k) => !s.learnedKeys.includes(k));
-    setScreen({ name: "result", info: { ...r, ...res, blockedByLearning } });
+  const home = () => { piano.cancel(); setScreen({ name: "home" }); };
+  const learn = (key: KeyName, recap = false) => {
+    const state = useProgress.getState();
+    if (!KEY_ORDER.slice(0, state.unlockedCount).includes(key)) return;
+    piano.cancel();
+    piano.unlock();
+    setScreen({ name: "learn", key, recap, firstBb: key === "B♭" && !state.learnedKeys.includes(key) && !state.revoiceSeen });
   };
+  const play = () => {
+    if (!useProgress.getState().learnedKeys.length) { home(); return; }
+    piano.cancel(); piano.unlock();
+    setScreen({ name: "game", n: ++serial.current });
+  };
+  const finish = (r: RoundResult) => {
+    const result = useProgress.getState().finishRound(r);
+    if (result.alreadySaved) return;
+    if (!r.abandoned) setScreen({ name: "result", info: { ...r, ...result } });
+    else home();
+  };
+  const skipRecap = () => { useProgress.getState().markRevoiceSeen(); home(); };
 
-  let body: React.ReactNode = null;
+  let body: React.ReactNode;
   if (!ready) body = <div className="flex h-full items-center justify-center text-[var(--muted)]">{T.loading}</div>;
-  else
-    switch (screen.name) {
-      case "intro":
-        body = (
-          <Intro
-            onDone={() => {
-              useProgress.getState().markIntroSeen();
-              setScreen({ name: "learn", key: "C", from: "intro" });
-            }}
-          />
-        );
-        break;
-      case "home":
-        body = (
-          <Home
-            onStart={play}
-            onLearn={(k) => setScreen({ name: "learn", key: k, from: "home" })}
-            onSettings={() => setScreen({ name: "settings" })}
-          />
-        );
-        break;
-      case "learn":
-        body = <Learn key={screen.key} keyName={screen.key} onDone={home} onBack={home} />;
-        break;
-      case "game":
-        body = <Game key={screen.n} onEnd={onEnd} onQuit={home} />;
-        break;
-      case "result":
-        body = (
-          <Result
-            info={screen.info}
-            onAgain={play}
-            onHome={home}
-            onLearn={(k) => setScreen({ name: "learn", key: k, from: "result" })}
-            onNextStep={() => setScreen({ name: "thanks" })}
-          />
-        );
-        break;
-      case "settings":
-        body = <Settings onBack={home} />;
-        break;
-      case "welcome-back":
-        body = (
-          <Message
-            screen="welcome-back"
-            title={T.welcomeBackTitle}
-            body={T.welcomeBackBody}
-            actions={[
-              {
-                label: `▶ ${T.start}`,
-                primary: true,
-                onClick: () => {
-                  piano.unlock();
-                  if (useProgress.getState().learnedKeys.length > 0) play();
-                  else home();
-                },
-              },
-              { label: T.home, onClick: home },
-            ]}
-          />
-        );
-        break;
-      case "thanks":
-        body = (
-          <Message
-            screen="next-step-thanks"
-            title={T.thanksTitle}
-            body={T.thanksBody}
-            actions={[{ label: T.home, primary: true, onClick: home }]}
-          />
-        );
-        break;
-    }
-
-  return <Landscape>{body}</Landscape>;
+  else switch (screen.name) {
+    case "intro": body = <Intro onDone={() => { useProgress.getState().markIntroSeen(); learn("C"); }} />; break;
+    case "home": body = <Home onStart={play} onLearn={learn} onRecap={() => learn("C", true)} onSettings={() => setScreen({ name: "settings" })} />; break;
+    case "learn":
+      body = <Learn key={screen.key + String(screen.recap)} keyName={screen.key} recap={screen.recap}
+        onBack={home} onDone={() => {
+          if (screen.recap) skipRecap();
+          else if (screen.firstBb && !useProgress.getState().revoiceSeen) setScreen({ name: "recap-offer" });
+          else home();
+        }} />;
+      break;
+    case "recap-offer":
+      body = <Message title={T.recapTitle} body={T.recapBody} actions={[
+        { label: T.recap, primary: true, onClick: () => learn("C", true) },
+        { label: T.skip, onClick: skipRecap },
+      ]}/>; break;
+    case "game": body = <Game key={screen.n} onEnd={finish} onQuit={finish} />; break;
+    case "result": body = <Result info={screen.info} onAgain={play} onHome={home} onLearn={learn} onNextStep={() => setScreen({ name: "thanks" })} />; break;
+    case "settings": body = <Settings onBack={home} />; break;
+    case "welcome-back": body = <Message title={T.welcomeBackTitle} body={T.welcomeBackBody} actions={[
+      { label: `▶ ${T.start}`, primary: true, onClick: play, disabled: !useProgress.getState().learnedKeys.length },
+      { label: T.home, onClick: home },
+    ]} />; break;
+    case "thanks": body = <Message title={T.thanksTitle} body={T.thanksBody} actions={[{ label: T.home, primary: true, onClick: home }]} />; break;
+  }
+  return <Landscape>
+    {body}
+    {!storageAvailable && <div role="status" className="storage-warning">{T.storageUnavailable}</div>}
+  </Landscape>;
 }
