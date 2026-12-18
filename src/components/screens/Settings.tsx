@@ -23,7 +23,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
     <div className="safe flex h-full flex-col gap-3 overflow-y-auto">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-extrabold">{T.settings}</h1>
-        <button type="button" className="btn !min-h-[40px]" onClick={onBack}>
+        <button type="button" className="btn" onClick={onBack}>
           ← {T.home}
         </button>
       </div>
@@ -95,11 +95,10 @@ export function Settings({ onBack }: { onBack: () => void }) {
           <div className="text-base font-bold text-[var(--ivory)]">앱 정보</div>
           <p>
             피아노 소리: Salamander Grand Piano V3, Alexander Holm, CC BY 3.0
-            (creativecommons.org/licenses/by/3.0). 음 11개를 골라 3초로 자르고 MP3로 바꿔 썼어요.
+            (creativecommons.org/licenses/by/3.0). 음 11개를 골라 3초로 자르고 MP3로 바꾼 뒤 RMS가 큰 채널을 선택하고 음량을 정규화했어요. 베이스와 드럼은 합성음이에요.
           </p>
           <p>
-            개인정보: 기록은 이 폰의 브라우저 안에만 저장되고 밖으로 보내지 않아요. 로그인도 없어요.
-            {/* 방문 통계 도구를 정하면 (공개 전 정하실 것 1번) 여기 안내를 고칩니다 */}
+            개인정보: 열린 조, 배운 조, 최고 점수·콤보, 최근 20판, 이음 복습, 설정을 이 브라우저에만 저장하고 외부로 보내지 않아요. 로그인은 없어요. 위 기록 지우기 버튼으로 삭제할 수 있어요. 브라우저 삭제·저장 거부 등으로 기록이 사라질 수 있어요. iOS 홈 화면 앱과 Safari의 기록은 다를 수 있어요.
           </p>
           <p>{T.appName} · 첫 버전 미리보기</p>
         </section>

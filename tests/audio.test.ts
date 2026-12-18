@@ -1,0 +1,68 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Piano } from '../src/lib/audio';
+
+/** No audio hardware is needed to check gesture ownership, delayed first input, and cancellation. */
+class Param {
+  value=0;
+  setValueAtTime=vi.fn(); linearRampToValueAtTime=vi.fn(); exponentialRampToValueAtTime=vi.fn();
+  setTargetAtTime=vi.fn(); cancelAndHoldAtTime=vi.fn(); cancelScheduledValues=vi.fn();
+}
+class Node {
+  gain=new Param();frequency=new Param();Q=new Param();playbackRate=new Param();
+  onended: (()=>void)|null=null;
+  buffer: unknown;type='';
+  connect=vi.fn((target:Node)=>target);disconnect=vi.fn();start=vi.fn();stop=vi.fn();
+}
+class FakeContext {
+  state: AudioContextState='suspended'; currentTime=10;sampleRate=1000; destination=new Node();
+  sources:Node[]=[];
+  listeners: (()=>void)[]=[];
+  resolveWake:()=>void=()=>{};
+  createGain=()=>new Node(); createBiquadFilter=()=>new Node();
+  createOscillator=()=>{const source=new Node();this.sources.push(source);return source;};
+  createBufferSource=()=>{const source=new Node();this.sources.push(source);return source;};
+  createBuffer=(_channels:number,length:number,sampleRate:number)=>({duration:length/sampleRate,getChannelData:()=>new Float32Array(length)});
+  addEventListener=(_name:string,callback:()=>void)=>{this.listeners.push(callback);};
+  resume=vi.fn(()=>new Promise<void>(resolve=>{this.resolveWake=resolve;}));
+  decodeAudioData=vi.fn(async ()=>({numberOfChannels:1,sampleRate:1000,length:1000,getChannelData:()=>new Float32Array(1000).fill(.2)}));
+  wake(){this.state='running';this.resolveWake();this.listeners.forEach(cb=>cb());}
+}
+function setup(status:number){
+  const holder:{ctx?:FakeContext}={};
+  vi.stubGlobal('window',{AudioContext: class extends FakeContext {constructor(){super();holder.ctx=this;}}});
+  vi.stubGlobal('document',{baseURI:'https://example.test/path/'});
+  vi.stubGlobal('fetch',vi.fn(async ()=>({ok:status===200,status,arrayBuffer:async()=>new ArrayBuffer(4)})));
+  return {piano:new Piano(),context:()=>holder.ctx};
+}
+afterEach(()=>{vi.unstubAllGlobals();vi.useRealTimers();});
+
+describe('first gesture, audio fallback, and cancellation',()=>{
+  it('preloads bytes from relative path without creating a context and only unlocks once',async ()=>{
+    const {piano,context}=setup(200);
+    await piano.load();expect(context()).toBeUndefined();
+    expect(fetch).toHaveBeenCalledTimes(11);expect(fetch).toHaveBeenCalledWith('https://example.test/path/samples/C5.mp3');
+    piano.unlock();piano.unlock();expect(context()!.resume).toHaveBeenCalledTimes(1);
+    context()!.wake();await piano.ready();expect(piano.sampleCount).toBe(11);expect(fetch).toHaveBeenCalledTimes(11);
+  });
+  it('retains only the first input during wake and cancels the sound when muted',async()=>{
+    const {piano,context}=setup(404);piano.unlock();piano.play(60);piano.play(64);piano.play(67);
+    expect(piano.activeVoices).toBe(0);context()!.wake();await piano.ready();
+    expect(piano.sampleCount).toBe(0);expect(piano.activeVoices).toBe(1);
+    expect(context()!.sources).toHaveLength(4); // unlock + three harmonic oscillators of a single fallback key
+    piano.enabled=false;expect(piano.activeVoices).toBe(0);piano.play(62);expect(piano.activeVoices).toBe(0);
+  });
+  it('expires stale inputs after .6s and ready does not block progress',async()=>{
+    vi.useFakeTimers({toFake:['setTimeout','clearTimeout','performance']});
+    const {piano,context}=setup(404);piano.unlock();piano.play(60);
+    const ready=piano.ready();await vi.advanceTimersByTimeAsync(601);await ready;
+    context()!.wake();await Promise.resolve();expect(piano.activeVoices).toBe(0);
+    piano.play(60);expect(piano.activeVoices).toBe(1);
+  });
+  it('reports context interruption and cancels only the named group',async()=>{
+    const {piano,context}=setup(404);piano.unlock();context()!.wake();await piano.ready();
+    const changes=vi.fn();const off=piano.onStateChange(changes);piano.play(60);piano.scheduleChord([62,65,72],11,.6,'catch');
+    expect(piano.activeVoices).toBe(4);piano.cancel('catch');expect(piano.activeVoices).toBe(1);
+    context()!.state='suspended';context()!.listeners.forEach(cb=>cb());expect(piano.now()).toBeNull();expect(changes).toHaveBeenCalledWith('suspended');
+    off();piano.cancel();expect(piano.activeVoices).toBe(0);
+  });
+});
