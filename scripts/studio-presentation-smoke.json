@@ -1,0 +1,159 @@
+{
+  "scope": "Chromium Teacher/Rulebook viewport and progress isolation smoke; no real hardware/audio",
+  "passed": 19,
+  "total": 19,
+  "results": [
+    {
+      "size": "559x320",
+      "status": "pass",
+      "scenes": [
+        "teacher:boundary-block-recover",
+        "rulebook:boundary-block-recover"
+      ]
+    },
+    {
+      "size": "560x319",
+      "status": "pass",
+      "scenes": [
+        "teacher:boundary-block-recover",
+        "rulebook:boundary-block-recover"
+      ]
+    },
+    {
+      "size": "560x320",
+      "status": "pass",
+      "scenes": [
+        "teacher:reveal-12keys-play-stop-progress",
+        "rulebook:eight-scenes-fix-retry"
+      ]
+    },
+    {
+      "size": "568x320",
+      "status": "pass",
+      "scenes": [
+        "teacher:reveal-12keys-play-stop-progress",
+        "rulebook:eight-scenes-fix-retry"
+      ]
+    },
+    {
+      "size": "640x360",
+      "status": "pass",
+      "scenes": [
+        "teacher:reveal-12keys-play-stop-progress",
+        "rulebook:eight-scenes-fix-retry"
+      ]
+    },
+    {
+      "size": "667x375",
+      "status": "pass",
+      "scenes": [
+        "teacher:reveal-12keys-play-stop-progress",
+        "rulebook:eight-scenes-fix-retry"
+      ]
+    },
+    {
+      "size": "740x360",
+      "status": "pass",
+      "scenes": [
+        "teacher:reveal-12keys-play-stop-progress",
+        "rulebook:eight-scenes-fix-retry"
+      ]
+    },
+    {
+      "size": "780x360",
+      "status": "pass",
+      "scenes": [
+        "teacher:reveal-12keys-play-stop-progress",
+        "rulebook:eight-scenes-fix-retry"
+      ]
+    },
+    {
+      "size": "812x375",
+      "status": "pass",
+      "scenes": [
+        "teacher:reveal-12keys-play-stop-progress",
+        "rulebook:eight-scenes-fix-retry"
+      ]
+    },
+    {
+      "size": "844x390",
+      "status": "pass",
+      "scenes": [
+        "teacher:reveal-12keys-play-stop-progress",
+        "rulebook:eight-scenes-fix-retry"
+      ]
+    },
+    {
+      "size": "896x414",
+      "status": "pass",
+      "scenes": [
+        "teacher:reveal-12keys-play-stop-progress",
+        "rulebook:eight-scenes-fix-retry"
+      ]
+    },
+    {
+      "size": "932x430",
+      "status": "pass",
+      "scenes": [
+        "teacher:reveal-12keys-play-stop-progress",
+        "rulebook:eight-scenes-fix-retry"
+      ]
+    },
+    {
+      "size": "320x560",
+      "status": "pass",
+      "scenes": [
+        "teacher:reveal-12keys-play-stop-progress",
+        "rulebook:eight-scenes-fix-retry"
+      ]
+    },
+    {
+      "size": "375x812",
+      "status": "pass",
+      "scenes": [
+        "teacher:reveal-12keys-play-stop-progress",
+        "rulebook:eight-scenes-fix-retry"
+      ]
+    },
+    {
+      "size": "390x844",
+      "status": "pass",
+      "scenes": [
+        "teacher:reveal-12keys-play-stop-progress",
+        "rulebook:eight-scenes-fix-retry"
+      ]
+    },
+    {
+      "size": "1024x768",
+      "status": "pass",
+      "scenes": [
+        "teacher:reveal-12keys-play-stop-progress",
+        "rulebook:eight-scenes-fix-retry"
+      ]
+    },
+    {
+      "size": "1366x768",
+      "status": "pass",
+      "scenes": [
+        "teacher:reveal-12keys-play-stop-progress",
+        "rulebook:eight-scenes-fix-retry"
+      ]
+    },
+    {
+      "size": "1440x810",
+      "status": "pass",
+      "scenes": [
+        "teacher:reveal-12keys-play-stop-progress",
+        "rulebook:eight-scenes-fix-retry"
+      ]
+    },
+    {
+      "size": "1920x1080",
+      "status": "pass",
+      "scenes": [
+        "teacher:reveal-12keys-play-stop-progress",
+        "rulebook:eight-scenes-fix-retry"
+      ]
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 
 import { KEYBOARD_HIGH, KEYBOARD_LOW, isBlackKey, midiName } from "@/lib/music";
 import { fingerAt, moveFinger, placeFinger, removeFinger, placeNextWhite, type Finger, type FingerId, type FingerResult } from "@/lib/fingers";
 import { FINGER_TEXT } from "@/lib/strings";
+import { WHITE_KEYS } from "@/lib/voiceView";
 import type { LabelMode } from "@/store/progress";
 
 export type KeyLook = "pressed" | "guide" | "reveal" | "wrong" | "right" | "departed" | "shared";
@@ -14,8 +15,11 @@ export interface KeyboardProps {
   fingers?: readonly Finger[];
   onFingersChange?: (next: Finger[], playedMidi?: number) => void;
   onNotice?: (message: string) => void;
+  movementMode?: "direct" | "select";
+  onInteractionEnd?: () => void;
+  onSelectionChange?: (id?: FingerId) => void;
 }
-const WHITES = Array.from({ length: KEYBOARD_HIGH - KEYBOARD_LOW + 1 }, (_, i) => i + KEYBOARD_LOW).filter((m) => !isBlackKey(m));
+const WHITES = WHITE_KEYS;
 const BLACKS = Array.from({ length: KEYBOARD_HIGH - KEYBOARD_LOW + 1 }, (_, i) => i + KEYBOARD_LOW).filter(isBlackKey)
   .map((midi) => ({ midi, at: WHITES.indexOf(midi + 1) }));
 function defaultLabel(midi: number, mode: LabelMode): string | null {
@@ -36,25 +40,28 @@ const SYMBOL: Partial<Record<KeyLook, string>> = { reveal: "●", right: "✓", 
 type Pointer = { id: FingerId; origin: number; existing: boolean; moved: boolean };
 const EMPTY: readonly Finger[] = [];
 
-function KeyboardImpl({ looks = {}, marks = {}, labels, disabled, fingers = EMPTY, onFingersChange, onNotice }: KeyboardProps) {
+function KeyboardImpl({ looks = {}, marks = {}, labels, disabled, fingers = EMPTY, onFingersChange, onNotice, movementMode = "direct", onInteractionEnd, onSelectionChange }: KeyboardProps) {
   const root = useRef<HTMLDivElement>(null);
   const live = useRef<readonly Finger[]>(fingers);
   const selected = useRef<FingerId | undefined>(undefined);
   const [selectedId, setSelectedId] = useState<FingerId>();
+  const [keyboardUsed, setKeyboardUsed] = useState(false);
   const pointers = useRef(new Map<number, Pointer>());
-  const props = useRef({ disabled, onFingersChange, onNotice });
+  const props = useRef({ disabled, onFingersChange, onNotice, movementMode, onInteractionEnd, onSelectionChange });
   useLayoutEffect(() => {
-    props.current = { disabled, onFingersChange, onNotice };
+    props.current = { disabled, onFingersChange, onNotice, movementMode, onInteractionEnd, onSelectionChange };
     live.current = fingers;
   });
   const select = useCallback((id?: FingerId) => {
     selected.current = id;
     setSelectedId(id);
+    props.current.onSelectionChange?.(id);
   }, []);
   const cleanup = useCallback(() => {
     const el = root.current;
     const ids = [...pointers.current.keys()];
     pointers.current.clear();
+    if (ids.length) props.current.onInteractionEnd?.();
     for (const id of ids) {
       try { if (el?.hasPointerCapture(id)) el.releasePointerCapture(id); } catch { /* pointer ended */ }
     }
@@ -62,6 +69,10 @@ function KeyboardImpl({ looks = {}, marks = {}, labels, disabled, fingers = EMPT
   useEffect(() => {
     if (disabled) cleanup();
   }, [disabled, cleanup]);
+  const priorMode = useRef(movementMode);
+  useLayoutEffect(() => {
+    if (priorMode.current !== movementMode) { priorMode.current = movementMode; cleanup(); select(); }
+  }, [movementMode, cleanup, select]);
   useEffect(() => {
     window.addEventListener("orientationchange", cleanup);
     window.addEventListener("resize", cleanup);
@@ -81,6 +92,7 @@ function KeyboardImpl({ looks = {}, marks = {}, labels, disabled, fingers = EMPT
       return;
     }
     if (result.selectedId !== undefined) select(result.selectedId);
+    else if (selected.current && !result.fingers.some(f=>f.id===selected.current)) select();
     const prior = live.current;
     if (result.fingers.length === prior.length && result.fingers.every((f, i) => f.id === prior[i].id && f.midi === prior[i].midi)) return;
     live.current = result.fingers;
@@ -95,6 +107,14 @@ function KeyboardImpl({ looks = {}, marks = {}, labels, disabled, fingers = EMPT
     props.current.onNotice?.(FINGER_TEXT.locked);
     return true;
   };
+  const tapSelect = (midi: number) => {
+    const existing = fingerAt(live.current, midi);
+    const chosen = live.current.find(f=>f.id===selected.current);
+    if (existing) select(existing.id===chosen?.id ? undefined : existing.id);
+    else if (chosen) { publish(moveFinger(live.current,chosen.id,midi)); select(); }
+    else { publish(placeFinger(live.current,midi)); select(); }
+    props.current.onInteractionEnd?.();
+  };
   const down = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || pointers.current.has(e.pointerId)) return;
     const midi = keyAtPoint(e.clientX, e.clientY);
@@ -102,6 +122,7 @@ function KeyboardImpl({ looks = {}, marks = {}, labels, disabled, fingers = EMPT
     e.preventDefault();
     if (blocked()) return;
     if (!props.current.onFingersChange) return;
+    if (props.current.movementMode === "select") { tapSelect(midi); return; }
     let finger = fingerAt(live.current, midi);
     const existing = !!finger;
     if (finger && [...pointers.current.values()].some((p) => p.id === finger!.id)) return;
@@ -145,13 +166,16 @@ function KeyboardImpl({ looks = {}, marks = {}, labels, disabled, fingers = EMPT
       }
     }
     try { if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
+    props.current.onInteractionEnd?.();
   };
   const activate = (midi: number) => {
     if (blocked()) return;
     if (!props.current.onFingersChange) return;
+    if (props.current.movementMode === "select") { tapSelect(midi); return; }
     const f = fingerAt(live.current, midi);
     if (f && [...pointers.current.values()].some((p) => p.id === f.id)) return;
     publish(f ? removeFinger(live.current, f.id) : placeFinger(live.current, midi));
+    props.current.onInteractionEnd?.();
   };
 
   // Shortcuts are scoped to the mounted keyboard. Browser/IME and text editing combinations remain native.
@@ -159,12 +183,14 @@ function KeyboardImpl({ looks = {}, marks = {}, labels, disabled, fingers = EMPT
     const handler = (e: KeyboardEvent) => {
       if (root.current?.closest("[inert]") || !props.current.onFingersChange || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.isComposing) return;
       const target = e.target as HTMLElement | null;
+      if (target?.closest("input,textarea,select,[contenteditable=true],button,a[href],[role=button]") && !root.current?.contains(target)) return;
       if (target?.closest("input,textarea,select,[contenteditable=true]")) return;
       const k = e.key.toLowerCase();
       if (!["n", "1", "2", "3", "arrowleft", "arrowright", "arrowup", "arrowdown", "backspace", "delete"].includes(k)) return;
       if (target?.closest("dialog[open]") && !root.current?.closest("dialog[open]")) return;
       if (props.current.disabled) { props.current.onNotice?.(FINGER_TEXT.locked); return; }
       e.preventDefault();
+      setKeyboardUsed(true);
       if (["1", "2", "3"].includes(k)) {
         const id = Number(k) as FingerId;
         if (live.current.some((f) => f.id === id)) select(id);
@@ -175,6 +201,7 @@ function KeyboardImpl({ looks = {}, marks = {}, labels, disabled, fingers = EMPT
         if (k === "delete" || k === "backspace") publish(removeFinger(live.current, f.id));
         else publish(moveFinger(live.current, f.id, f.midi + ({ arrowup: 12, arrowdown: -12, arrowleft: -1, arrowright: 1 }[k] ?? 0)));
       }
+      props.current.onInteractionEnd?.();
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
@@ -187,29 +214,31 @@ function KeyboardImpl({ looks = {}, marks = {}, labels, disabled, fingers = EMPT
     const label = marks[m] ?? defaultLabel(m, labels);
     const ink = look && look !== "departed" ? color[look] : (black ? "bg-[var(--key-black)] text-[#cdd1e3]" : "bg-[var(--ivory)] text-[#4c4c60]");
     const role = look && SYMBOL[look];
+    const selectedKey = !!finger && selectedId === finger.id && (keyboardUsed || movementMode === "select");
     const keyBody = (
       <>
-        {finger && <span className={`pointer-events-none absolute left-1/2 z-10 grid h-[26px] w-[26px] -translate-x-1/2 place-items-center rounded-full border-2 border-black text-[12px] font-bold shadow-sm ${selectedId === finger.id ? "bg-[var(--brass-2)] text-black outline-2 outline-white" : "bg-[#1b243b] text-white"}`}
-          style={{ top: black ? "38%" : "61%" }} aria-hidden="true">{finger.id}</span>}
+        {finger && <span className={`pointer-events-none absolute left-1/2 z-10 grid -translate-x-1/2 place-items-center rounded-full border-2 border-[#614320] bg-[#f3bd75] px-0.5 text-[clamp(8px,1.3vw,13px)] leading-[1.5] font-bold text-[#162025] shadow-sm ${selectedKey ? "outline-2 outline-white" : ""}`}
+          style={{ top: black ? "36%" : "61%" }} aria-hidden="true">{midiName(m)}</span>}
         {role && <span className="pointer-events-none mb-1 text-sm leading-none" aria-hidden="true">{role}</span>}
-        <span className="pointer-events-none min-h-[12px]">{label}</span>
+        <span className="pointer-events-none min-h-[12px]">{marks[m] ? (/^[137]$/.test(marks[m]) ? marks[m] + "음" : marks[m]) : label}</span>
       </>
     );
-    return <button key={m} type="button" data-midi={m} aria-label={`${midiName(m)}${finger ? ` 손가락 ${finger.id}` : ""}`} aria-pressed={!!finger}
+    return <button key={m} type="button" data-midi={m} aria-label={`${midiName(m)}${finger ? ", 눌림" : ""}${marks[m] ? `, ${marks[m].replace(/^([137])$/,"$1음")}` : ""}${look==="shared"?", 유지":look==="wrong"?", 수정":""}`} aria-pressed={!!finger}
         aria-disabled={disabled || undefined} onClick={(e) => { if (e.detail === 0) activate(m); }}
         className={black
           ? "absolute top-0 z-[2] flex h-[60%] justify-center rounded-b-md"
-          : `relative flex flex-1 flex-col items-center justify-end rounded-b-md border-r-2 border-[#0b0e1f] pb-1 text-[12px] font-bold ${ink} ${look === "departed" ? color.departed : ""}`}
+          : `relative flex flex-1 flex-col items-center justify-end rounded-b-md border-r-2 border-[#15262a] pb-2 text-[clamp(8px,1.3vw,12px)] font-bold shadow-[inset_0_-4px_0_rgba(0,0,0,.17),inset_1px_0_0_rgba(255,255,255,.5)] ${ink} ${look === "departed" ? color.departed : ""}`}
         style={black ? { left: `${at * whiteW - whiteW * 0.45}%`, width: `${whiteW * 0.9}%` } : undefined}>
-      {black ? <span className={`pointer-events-none relative flex h-full w-[66%] flex-col items-center justify-end rounded-b-md pb-1 text-[12px] font-bold shadow-[0_3px_0_rgba(0,0,0,.35)] ${ink} ${look === "departed" ? color.departed : ""}`}>{keyBody}</span> : keyBody}
+      {black ? <span className={`pointer-events-none relative flex h-full w-[66%] flex-col items-center justify-end rounded-b-md pb-1 text-[clamp(8px,1.3vw,12px)] font-bold shadow-[0_5px_0_rgba(0,0,0,.55),inset_0_1px_2px_rgba(255,255,255,.2),inset_0_-4px_0_rgba(0,0,0,.4)] ${ink} ${look === "departed" ? color.departed : ""}`}>{keyBody}</span> : keyBody}
     </button>;
   };
 
   return <div ref={root} className="no-touch-ui relative h-full w-full select-none" role="group" aria-label={FINGER_TEXT.keyboard}
       onContextMenu={(e) => e.preventDefault()} onPointerDown={down} onPointerMove={move} onPointerUp={end}
-      onPointerCancel={(e) => pointers.current.delete(e.pointerId)} onLostPointerCapture={(e) => pointers.current.delete(e.pointerId)}>
+      onPointerCancel={(e) => {if(pointers.current.delete(e.pointerId)) props.current.onInteractionEnd?.();}} onLostPointerCapture={(e) => {if(pointers.current.delete(e.pointerId)) props.current.onInteractionEnd?.();}}>
     <div className="absolute inset-0 flex">{WHITES.map((m) => renderKey(m))}</div>
     {BLACKS.map(({ midi, at }) => renderKey(midi, true, at))}
+    {keyboardUsed && selectedId !== undefined && fingers.some(f=>f.id===selectedId) && <span role="status" className="pointer-events-none absolute top-0 right-1 z-[3] rounded-b bg-[#182c32] px-2 text-[12px] font-bold text-[#fff4df]">선택 {selectedId} · {midiName(fingers.find(f=>f.id===selectedId)!.midi)}</span>}
   </div>;
 }
 

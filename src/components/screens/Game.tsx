@@ -45,9 +45,9 @@ function VoiceTrail({state}:{state:RoundState}) {
   return (
     <svg role="img" aria-label={GAME_T.voices} viewBox="0 0 106 30" preserveAspectRatio="none" className="h-full w-full" style={{maxHeight:32}}>
       {([0,1,2] as const).map((voice)=>(
-        <g key={voice} stroke={voice===0?"#a9b0cf":voice===1?"#3fc7a5":"#e8b44c"} fill="none" strokeWidth={1.25}>
+        <g key={voice} stroke={voice===0?"#91C9FF":voice===1?"#73E7C5":"#FFB579"} fill="none" strokeWidth={1.25}>
           {hands.length>1&&<polyline points={hands.map((h,i)=>`${x(i)},${y(h[voice])}`).join(" ")}/>}
-          {hands.map((h,i)=><circle key={i} cx={x(i)} cy={y(h[voice])} r={1.65} fill={voice===0?"#a9b0cf":voice===1?"#3fc7a5":"#e8b44c"} />)}
+          {hands.map((h,i)=><circle key={i} cx={x(i)} cy={y(h[voice])} r={1.65} fill={voice===0?"#91C9FF":voice===1?"#73E7C5":"#FFB579"} />)}
         </g>
       ))}
     </svg>
@@ -173,16 +173,16 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
         result[midi]=catchRecord?.fromHand?.includes(midi)?"shared":"right";
       }
     }
-    if(miss)for(const midi of miss.suggested)result[midi]="guide";
+    if(miss)for(const midi of miss.suggested)if(!fingers.some(f=>f.midi===midi))result[midi]="guide";
     return result;
   },[view,chord,fingers,current,miss]);
   const marks=useMemo(()=>{
     const result:Record<number,string>={};
     if(!chord)return result;
-    for(const {midi} of fingers){const role=roleFor(chord,midi);if(role && role!=="5")result[midi]=role;}
-    if(miss)for(const midi of miss.suggested)result[midi]=roleFor(chord,midi)??"";
+    if(current?.caught||miss)for(const {midi} of fingers){const role=roleFor(chord,midi);if(role && role!=="5")result[midi]=`${role}음`;}
+    if(miss)for(const midi of miss.suggested){const role=roleFor(chord,midi);if(role)result[midi]=`${role}음`;}
     return result;
-  },[chord,fingers,miss]);
+  },[chord,fingers,miss,current]);
 
   if(!view||!chord)return <div className="flex h-full items-center justify-center">{T.loading}</div>;
   const {state,position}=view;
@@ -196,7 +196,7 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
   const bars=current?.bars??barsForChord(stage,chord.degree);
   const playingFrom=current?.playingFromBar??current?.issuedBar??0;
   const progressBar=Math.max(0,Math.min(bars-1,state.bar-playingFrom));
-  const activeBeat=phase==="playing"?Math.min(3,Math.floor(position.fraction*4)):-1;
+  const activeBeat=phase==="countIn"?position.count-1:phase==="playing"?Math.min(3,Math.floor(position.fraction*4)):-1;
   const currentHand=state.voicedHand;
   let action:string=GAME_T.ready;
   let feedback="";
@@ -205,11 +205,11 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
   if(miss){
     feedback=feedbackText(judge(chord,miss.attempted,miss.fromHand),chord,miss.fromHand);
   } else if(lastCatch) {
-    if(!lastCatch.onTime) feedback=GAME_T.late;
+    if(!lastCatch.onTime) feedback="다시 이었어요 · 이번 코드는 0점";
     else if(lastCatch.fromHand) {
       const movement=movementText(lastCatch.fromHand,lastCatch.hand,chord,lastCatch.fromChordId?CHORDS_BY_ID.get(lastCatch.fromChordId):undefined);
-      feedback=`+${lastCatch.points} · ${movement}`;
-    } else feedback=`+${lastCatch.points} · ${chord.name} 맞아요.`;
+      feedback=`${lastCatch.cost===lastCatch.par?"최단 이음":"제때"} +${lastCatch.points} · ${movement}`;
+    } else feedback=`제때 +${lastCatch.points} · ${chord.name} 맞아요.`;
   }
   if(!lastCatch && state.phase==="ready" && fingers.length===3){
     const answer=judge(chord,notesForFingers(fingers));
@@ -220,50 +220,49 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
   }
 
   return (
-    <div className="no-touch-ui safe flex h-full shrink-0 flex-col gap-1" aria-label="보이싱 콤보 게임">
-      <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--ink-3)] text-sm">
-        <div className="whitespace-nowrap"><span className="text-xs text-[var(--muted)]">{T.time}</span> <strong className="text-xl tabular-nums">{Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</strong></div>
-        <div className="whitespace-nowrap"><span className="text-xs text-[var(--muted)]">{T.score}</span> <strong className="text-xl tabular-nums">{state.tally.score.toLocaleString("ko-KR")}</strong></div>
-        <div className="flex items-center gap-2 whitespace-nowrap"><span className="text-xs text-[var(--muted)]">{T.combo}</span><strong className="text-xl tabular-nums text-[var(--brass-2)]">{state.tally.combo}</strong><span className="rounded bg-[var(--ink-3)] px-1.5 text-xs font-bold">×{multiplier}</span>
-          <button type="button" aria-label={T.pause} disabled={phase==="paused"||phase==="ended"} onClick={()=>window.dispatchEvent(new Event("voicing-game-pause"))} className="btn !px-3 text-sm">Ⅱ</button>
-        </div>
+    <div className="no-touch-ui safe studio-game flex h-full shrink-0 flex-col" aria-label="보이싱 콤보 게임">
+      <div inert={phase==="paused"} className="studio-game-content flex min-h-0 flex-1 flex-col">
+      <header className="studio-game-header">
+        <div><span className="studio-stat-label">{T.time}</span><strong>{Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</strong></div>
+        <div><span className="studio-stat-label">{T.score}</span><strong>{state.tally.score.toLocaleString("ko-KR")}</strong></div>
+        <div><span className="studio-stat-label">{T.combo}</span><strong className="text-[var(--studio-brass)]">{state.tally.combo}</strong><span className="studio-multiplier">×{multiplier}</span></div>
+        <button type="button" aria-label={T.pause} disabled={phase==="paused"||phase==="ended"} onClick={()=>window.dispatchEvent(new Event("voicing-game-pause"))} className="btn studio-pause">Ⅱ <span>{T.pause}</span></button>
       </header>
 
-      <section className="flex min-h-0 flex-1 flex-col justify-center gap-1 overflow-hidden">
-        <div className="grid flex-1 grid-cols-[0.76fr_1.4fr_1.8fr] items-stretch gap-1.5" style={{minHeight:44,maxHeight:110}}>
-          <div className="panel flex flex-col justify-center px-2 py-0.5 text-center">
-            <span className="text-xs text-[var(--muted)]">{GAME_T.back}</span>
-            <span className="text-sm font-bold tabular-nums">{previous?.chordId??"—"}</span>
-            {previous&&<div className="mx-auto mt-0.5 w-full flex-1 min-h-2 max-h-7"><VoiceTrail state={state}/></div>}
+      <section className="studio-game-stage">
+        <div className="studio-chord-grid">
+          <div className="studio-previous">
+            <span className="studio-stat-label">{GAME_T.back}</span><strong className="studio-side-chord">{previous ? CHORDS_BY_ID.get(previous.chordId)?.name ?? previous.chordId : "—"}</strong>
+            {previous&&<div className="studio-voice-history"><VoiceTrail state={state}/></div>}
           </div>
-          <div className={`flex flex-col justify-center rounded-xl border-2 px-2 text-center ${waiting?"border-dashed border-[var(--bad)]":"border-[var(--brass)]"} bg-[var(--ink-2)]`}>
-            <div className="flex items-center justify-center gap-2">
-              <span className="min-w-0 text-2xl font-extrabold leading-tight text-[var(--brass-2)] sm:text-3xl">{chord.name}</span>
-              {phase==="countIn"&&position.count>0&&<span className="rounded-md bg-[var(--brass)] px-1.5 text-lg font-extrabold text-[#10142a]" aria-label={`넷 세기 ${position.count}`}>{position.count}</span>}
-            </div>
-            <div className="flex items-center justify-center gap-2 text-xs">
-              <span className="whitespace-nowrap text-[var(--muted)]">{Math.max(1,state.bar+1)} {GAME_T.bar}</span>
-              <div className="flex max-w-28 flex-1 gap-0.5" aria-label={`${bars} 마디 중 ${progressBar+1}`}>
-                {Array.from({length:bars},(_,i)=><span key={i} className={`h-1.5 flex-1 rounded-sm border ${waiting?"border-dashed border-[var(--bad)]":phase==="playing"&&i<=progressBar?"border-[var(--brass)] bg-[var(--brass)]":"border-[var(--muted)]"}`}/>)}
-              </div>
-              <div className="flex gap-0.5" aria-hidden="true">{[0,1,2,3].map(i=><span key={i} className={`h-2 w-2 rounded-full border border-[var(--brass-2)] ${i===activeBeat?"bg-[var(--brass-2)]":"bg-transparent"}`}/>)}</div>
+          <div className={`studio-current-chord ${waiting?"is-waiting":""}`}>
+            <div className="studio-current-label"><span>{GAME_T.current}</span><span>{Math.max(1,state.bar+1)} {GAME_T.bar}</span></div>
+            <strong className="studio-code">{chord.name}</strong>
+            <div className="studio-bar-progress" aria-label={`${bars} 마디 중 ${progressBar+1}`}>
+              {Array.from({length:bars},(_,i)=><span key={i} className={i<=progressBar&&phase==="playing"?"is-complete":""}/>)}
             </div>
           </div>
-          <div className="panel flex items-stretch justify-between gap-0.5 px-1 text-center">
-            {future.map((entry,i)=><div key={`${entry.id}-${i}`} className="flex flex-1 flex-col justify-center border-r border-[var(--ink-3)] last:border-r-0"><span className="text-xs text-[var(--muted)]">{i===0?GAME_T.upcoming:`+${i+1}`}</span><strong className="text-sm font-bold leading-tight sm:text-base">{entry.name}</strong></div>)}
+          <div className="studio-future">
+            {future.map((entry,i)=><div key={`${entry.id}-${i}`} className={i===0?"studio-next-code":"studio-later-code"}><span className="studio-stat-label">{i===0?GAME_T.upcoming:`+${i+1}`}</span><strong className="studio-side-chord">{entry.name}</strong></div>)}
           </div>
         </div>
-        <div aria-live="polite" className="min-h-[16px] shrink-0 text-center text-xs leading-[1.25] text-[var(--muted)] sm:text-sm">{notice||action}</div>
-        <div aria-live="polite" className={`min-h-4 shrink-0 text-center text-xs font-semibold leading-[1.25] sm:text-sm ${waiting?"text-[var(--bad)]":"text-[var(--ok)]"}`}>{feedback||"\u00a0"}</div>
+        <div className="studio-game-feedback">
+          <div className="studio-game-action" role="status"><span className={waiting && !notice ? "studio-waiting-long" : ""}>{notice||action}</span>{waiting && !notice && <span className="studio-waiting-short">다음 첫 박에 다시</span>}</div>
+          {feedback && <div className={`studio-game-response ${waiting?"text-[var(--bad)]":"text-[var(--ok)]"}`} role="status">{feedback}</div>}
+        </div>
       </section>
 
-      <div inert={phase==="paused"} className="shrink-0 rounded-t-lg bg-[#0b0e1f] p-0.5" style={{height:"clamp(132px, 45%, 300px)"}}>
+      <div className="studio-beat-strip" aria-label={phase==="countIn"?"넷 세기":"현재 박자"}>
+        {[0,1,2,3].map(i=><span key={i} aria-current={i===activeBeat?"step":undefined} className={`studio-beat ${i===0?"is-downbeat":""} ${i===activeBeat?"is-current":""}`}>{i+1}</span>)}
+      </div>
+      <div className="studio-game-keyboard">
         <Keyboard labels={labels} looks={looks} marks={marks} fingers={fingers} disabled={phase==="paused"||phase==="ended"} onFingersChange={handChange} onNotice={setNotice}/>
+      </div>
       </div>
 
       {phase==="paused"&&<div role="dialog" aria-modal="true" aria-label={T.pause} onKeyDown={e=>{
         if(e.key==="Tab"){e.preventDefault();(document.activeElement===resumeButton.current?quitButton:resumeButton).current?.focus();}
-      }} className="absolute inset-0 z-20 flex items-center justify-center bg-[#0a0c1ae8]">
+      }} className="absolute inset-0 z-20 flex items-center justify-center bg-[#0e1b20ed]">
         <div className="panel flex w-[min(420px,90%)] flex-col gap-2 p-4 text-center">
           <strong className="text-xl">{T.pause}</strong>
           <p className="text-sm text-[var(--muted)]">{GAME_T.pauseNote}</p>

@@ -58,6 +58,15 @@ describe('first gesture, audio fallback, and cancellation',()=>{
     context()!.wake();await Promise.resolve();expect(piano.activeVoices).toBe(0);
     piano.play(60);expect(piano.activeVoices).toBe(1);
   });
+  it('aligns prepared comparison to the actual audio clock, without late replay',async()=>{
+    const {piano,context}=setup(404);piano.unlock();
+    expect(piano.listenPrepared([62,65,72],[55,65,71])).toBeNull();
+    context()!.wake();await piano.ready();expect(piano.activeVoices).toBe(0);
+    expect(piano.listenPrepared([62,65,72],[55,65,71])).toEqual({start:10,arrival:10.9});
+    expect(piano.activeVoices).toBe(6);
+    expect(piano.listenPrepared(null,[60,64,71])).toEqual({start:10,arrival:10});
+    expect(piano.activeVoices).toBe(3);
+  });
   it('reports context interruption and cancels only the named group',async()=>{
     const {piano,context}=setup(404);piano.unlock();context()!.wake();await piano.ready();
     const changes=vi.fn();const off=piano.onStateChange(changes);piano.play(60);piano.scheduleChord([62,65,72],11,.6,'catch');

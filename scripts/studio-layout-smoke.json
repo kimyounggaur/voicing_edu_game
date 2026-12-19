@@ -1,0 +1,212 @@
+{
+  "scope": "Chromium viewport smoke of Home/Game/size boundary only",
+  "passed": 19,
+  "total": 19,
+  "results": [
+    {
+      "size": "559x320",
+      "status": "pass",
+      "scenes": [
+        "boundary:block",
+        "boundary:recover",
+        "boundary:game-pauses"
+      ]
+    },
+    {
+      "size": "560x319",
+      "status": "pass",
+      "scenes": [
+        "boundary:block",
+        "boundary:recover",
+        "boundary:game-pauses"
+      ]
+    },
+    {
+      "size": "560x320",
+      "status": "pass",
+      "scenes": [
+        "home",
+        "game-ready",
+        "game-count",
+        "pause-resume",
+        "game-miss"
+      ]
+    },
+    {
+      "size": "568x320",
+      "status": "pass",
+      "scenes": [
+        "home",
+        "game-ready",
+        "game-count",
+        "pause-resume",
+        "game-miss"
+      ]
+    },
+    {
+      "size": "640x360",
+      "status": "pass",
+      "scenes": [
+        "home",
+        "game-ready",
+        "game-count",
+        "pause-resume",
+        "game-miss"
+      ]
+    },
+    {
+      "size": "667x375",
+      "status": "pass",
+      "scenes": [
+        "home",
+        "game-ready",
+        "game-count",
+        "pause-resume",
+        "game-miss"
+      ]
+    },
+    {
+      "size": "740x360",
+      "status": "pass",
+      "scenes": [
+        "home",
+        "game-ready",
+        "game-count",
+        "pause-resume",
+        "game-miss"
+      ]
+    },
+    {
+      "size": "780x360",
+      "status": "pass",
+      "scenes": [
+        "home",
+        "game-ready",
+        "game-count",
+        "pause-resume",
+        "game-miss"
+      ]
+    },
+    {
+      "size": "812x375",
+      "status": "pass",
+      "scenes": [
+        "home",
+        "game-ready",
+        "game-count",
+        "pause-resume",
+        "game-miss"
+      ]
+    },
+    {
+      "size": "844x390",
+      "status": "pass",
+      "scenes": [
+        "home",
+        "game-ready",
+        "game-count",
+        "pause-resume",
+        "game-miss"
+      ]
+    },
+    {
+      "size": "896x414",
+      "status": "pass",
+      "scenes": [
+        "home",
+        "game-ready",
+        "game-count",
+        "pause-resume",
+        "game-miss"
+      ]
+    },
+    {
+      "size": "932x430",
+      "status": "pass",
+      "scenes": [
+        "home",
+        "game-ready",
+        "game-count",
+        "pause-resume",
+        "game-miss"
+      ]
+    },
+    {
+      "size": "320x560",
+      "status": "pass",
+      "scenes": [
+        "home",
+        "game-ready",
+        "game-count",
+        "pause-resume",
+        "game-miss"
+      ]
+    },
+    {
+      "size": "375x812",
+      "status": "pass",
+      "scenes": [
+        "home",
+        "game-ready",
+        "game-count",
+        "pause-resume",
+        "game-miss"
+      ]
+    },
+    {
+      "size": "390x844",
+      "status": "pass",
+      "scenes": [
+        "home",
+        "game-ready",
+        "game-count",
+        "pause-resume",
+        "game-miss"
+      ]
+    },
+    {
+      "size": "1024x768",
+      "status": "pass",
+      "scenes": [
+        "home",
+        "game-ready",
+        "game-count",
+        "pause-resume",
+        "game-miss"
+      ]
+    },
+    {
+      "size": "1366x768",
+      "status": "pass",
+      "scenes": [
+        "home",
+        "game-ready",
+        "game-count",
+        "pause-resume",
+        "game-miss"
+      ]
+    },
+    {
+      "size": "1440x810",
+      "status": "pass",
+      "scenes": [
+        "home",
+        "game-ready",
+        "game-count",
+        "pause-resume",
+        "game-miss"
+      ]
+    },
+    {
+      "size": "1920x1080",
+      "status": "pass",
+      "scenes": [
+        "home",
+        "game-ready",
+        "game-count",
+        "pause-resume",
+        "game-miss"
+      ]
+    }
+  ]
+}
