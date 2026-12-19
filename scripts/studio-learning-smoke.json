@@ -1,0 +1,78 @@
+[
+  {
+    "size": "559x320",
+    "status": "blocked"
+  },
+  {
+    "size": "560x319",
+    "status": "blocked"
+  },
+  {
+    "size": "560x320",
+    "status": "pass"
+  },
+  {
+    "size": "568x320",
+    "status": "pass"
+  },
+  {
+    "size": "640x360",
+    "status": "pass"
+  },
+  {
+    "size": "667x375",
+    "status": "pass"
+  },
+  {
+    "size": "740x360",
+    "status": "pass"
+  },
+  {
+    "size": "780x360",
+    "status": "pass"
+  },
+  {
+    "size": "812x375",
+    "status": "pass"
+  },
+  {
+    "size": "844x390",
+    "status": "pass"
+  },
+  {
+    "size": "896x414",
+    "status": "pass"
+  },
+  {
+    "size": "932x430",
+    "status": "pass"
+  },
+  {
+    "size": "320x560",
+    "status": "pass"
+  },
+  {
+    "size": "375x812",
+    "status": "pass"
+  },
+  {
+    "size": "390x844",
+    "status": "pass"
+  },
+  {
+    "size": "1024x768",
+    "status": "pass"
+  },
+  {
+    "size": "1366x768",
+    "status": "pass"
+  },
+  {
+    "size": "1440x810",
+    "status": "pass"
+  },
+  {
+    "size": "1920x1080",
+    "status": "pass"
+  }
+]

@@ -1,0 +1,17 @@
+[data-studio-motion="reduced"],
+[data-studio-motion="reduced"] *,
+[data-studio-motion="reduced"] *::before,
+[data-studio-motion="reduced"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-studio-motion] *, [data-studio-motion] *::before, [data-studio-motion] *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

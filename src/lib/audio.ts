@@ -282,6 +282,18 @@ export class Piano {
       if(after.length)this.voices?.chord(after,t+delay+(before.length?CONFIG.listenIntervalSec:0),gains.learnCurrent,group);
     });
   }
+  /** For an A/B comparison after ready(): schedule on the actual audio clock or show silently.
+   * Unlike a first keyboard input this timeline must never begin later on resume. */
+  listenPrepared(previous:readonly number[]|null,current:readonly number[],group:AudioGroup='result') {
+    this.cancel(group);
+    const at=this.now();
+    if(at===null)return null;
+    const before=previous?[...previous]:[],after=[...current];
+    if(before.length)this.voices?.chord(before,at,gains.learnPrevious,group);
+    const arrival=at+(before.length?CONFIG.listenIntervalSec:0);
+    if(after.length)this.voices?.chord(after,arrival,gains.learnCurrent,group);
+    return {start:at,arrival};
+  }
   listenCycle(hands:readonly ListeningHand[],delay=.3,group:AudioGroup='learn') {
     this.cancel(group);
     const cycle=hands.map(h=>({...h,notes:[...h.notes]}));

@@ -1,0 +1,5 @@
+PASS practice (1366, 768)
+PASS practice (560, 320)
+PASS practice (844, 390)
+PASS practice (390, 844)
+PASS result actual gameplay + original/hint/edit/retry

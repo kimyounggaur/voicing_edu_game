@@ -1,0 +1,473 @@
+{
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "turntable_walnut",
+      "version": "1.0.0",
+      "priority": "A",
+      "model": "models/turntable_walnut.glb",
+      "poster": "posters/turntable_walnut.png",
+      "thumbnail": "thumbs/turntable_walnut.png",
+      "parts": [
+        "Platter",
+        "Tonearm",
+        "Needle"
+      ],
+      "animations": [
+        "PlatterSpin"
+      ],
+      "bytes": 644716,
+      "posterBytes": 4016684,
+      "triangles": 16748,
+      "dimensionsMetres": [
+        0.46,
+        0.148,
+        0.36045
+      ],
+      "credit": "Original procedural studio props for Voicing Combo",
+      "license": "Project-original",
+      "axes": "glTF Y up, front +Z",
+      "cameraDirectionBlender": [
+        0.85,
+        -1.15,
+        0.95
+      ],
+      "highThumbnail": "thumbs/turntable_walnut_768.webp"
+    },
+    {
+      "id": "vinyl_record",
+      "version": "1.0.0",
+      "priority": "A",
+      "model": "models/vinyl_record.glb",
+      "poster": "posters/vinyl_record.png",
+      "thumbnail": "thumbs/vinyl_record.png",
+      "parts": [
+        "Record"
+      ],
+      "animations": [
+        "RecordSpin"
+      ],
+      "bytes": 194692,
+      "posterBytes": 5986747,
+      "triangles": 7424,
+      "dimensionsMetres": [
+        0.302,
+        0.00483,
+        0.302
+      ],
+      "credit": "Original procedural studio props for Voicing Combo",
+      "license": "Project-original",
+      "axes": "glTF Y up, front +Z",
+      "cameraDirectionBlender": [
+        0.0,
+        -0.6,
+        1.8
+      ]
+    },
+    {
+      "id": "piano_console",
+      "version": "1.0.0",
+      "priority": "A",
+      "model": "models/piano_console.glb",
+      "poster": "posters/piano_console.png",
+      "thumbnail": "thumbs/piano_console.png",
+      "parts": [],
+      "animations": [],
+      "bytes": 132912,
+      "posterBytes": 2864667,
+      "triangles": 2196,
+      "dimensionsMetres": [
+        1.362,
+        0.1595,
+        0.3965
+      ],
+      "credit": "Original procedural studio props for Voicing Combo",
+      "license": "Project-original",
+      "axes": "glTF Y up, front +Z",
+      "cameraDirectionBlender": [
+        1,
+        -1.6,
+        1.2
+      ]
+    },
+    {
+      "id": "key_white",
+      "version": "1.0.0",
+      "priority": "A",
+      "model": "models/key_white.glb",
+      "poster": "posters/key_white.png",
+      "thumbnail": "thumbs/key_white.png",
+      "parts": [
+        "WhiteKey"
+      ],
+      "animations": [
+        "WhiteKeyPress"
+      ],
+      "bytes": 23608,
+      "posterBytes": 3566126,
+      "triangles": 376,
+      "dimensionsMetres": [
+        0.023,
+        0.024,
+        0.156
+      ],
+      "credit": "Original procedural studio props for Voicing Combo",
+      "license": "Project-original",
+      "axes": "glTF Y up, front +Z",
+      "cameraDirectionBlender": [
+        0.6,
+        -1,
+        0.85
+      ]
+    },
+    {
+      "id": "key_black",
+      "version": "1.0.0",
+      "priority": "A",
+      "model": "models/key_black.glb",
+      "poster": "posters/key_black.png",
+      "thumbnail": "thumbs/key_black.png",
+      "parts": [
+        "BlackKey"
+      ],
+      "animations": [
+        "BlackKeyPress"
+      ],
+      "bytes": 26508,
+      "posterBytes": 3546620,
+      "triangles": 528,
+      "dimensionsMetres": [
+        0.013,
+        0.032,
+        0.1
+      ],
+      "credit": "Original procedural studio props for Voicing Combo",
+      "license": "Project-original",
+      "axes": "glTF Y up, front +Z",
+      "cameraDirectionBlender": [
+        0.6,
+        -1,
+        0.85
+      ]
+    },
+    {
+      "id": "record_sleeve",
+      "version": "1.0.0",
+      "priority": "A",
+      "model": "models/record_sleeve.glb",
+      "poster": "posters/record_sleeve.png",
+      "thumbnail": "thumbs/record_sleeve.png",
+      "parts": [],
+      "animations": [],
+      "bytes": 148552,
+      "posterBytes": 1598725,
+      "triangles": 3152,
+      "dimensionsMetres": [
+        0.325,
+        0.327,
+        0.01967
+      ],
+      "credit": "Original procedural studio props for Voicing Combo",
+      "license": "Project-original",
+      "axes": "glTF Y up, front +Z",
+      "cameraDirectionBlender": [
+        0.4,
+        -1.5,
+        0.35
+      ]
+    },
+    {
+      "id": "jazz_drum_kit",
+      "version": "1.0.0",
+      "priority": "B",
+      "model": "models/jazz_drum_kit.glb",
+      "poster": "posters/jazz_drum_kit.png",
+      "thumbnail": "thumbs/jazz_drum_kit.png",
+      "parts": [
+        "HiHatPivot",
+        "RidePivot",
+        "Stick-1",
+        "Stick1"
+      ],
+      "animations": [],
+      "bytes": 817228,
+      "posterBytes": 3603341,
+      "triangles": 22316,
+      "dimensionsMetres": [
+        1.831,
+        1.186,
+        0.88735
+      ],
+      "credit": "Original procedural studio props for Voicing Combo",
+      "license": "Project-original",
+      "axes": "glTF Y up, front +Z",
+      "cameraDirectionBlender": [
+        0.9,
+        -1.7,
+        1.05
+      ]
+    },
+    {
+      "id": "grand_piano",
+      "version": "1.0.0",
+      "priority": "B",
+      "model": "models/grand_piano.glb",
+      "poster": "posters/grand_piano.png",
+      "thumbnail": "thumbs/grand_piano.png",
+      "parts": [
+        "LidHinge",
+        "PedalPivot-1",
+        "PedalPivot0",
+        "PedalPivot1"
+      ],
+      "animations": [],
+      "bytes": 887264,
+      "posterBytes": 3629925,
+      "triangles": 17944,
+      "dimensionsMetres": [
+        1.75796,
+        1.57239,
+        2.92422
+      ],
+      "credit": "Original procedural studio props for Voicing Combo",
+      "license": "Project-original",
+      "axes": "glTF Y up, front +Z",
+      "cameraDirectionBlender": [
+        1.0,
+        -1.8,
+        1.25
+      ]
+    },
+    {
+      "id": "upright_bass",
+      "version": "1.0.0",
+      "priority": "B",
+      "model": "models/upright_bass.glb",
+      "poster": "posters/upright_bass.png",
+      "thumbnail": "thumbs/upright_bass.png",
+      "parts": [
+        "String1",
+        "String2",
+        "String3",
+        "String4"
+      ],
+      "animations": [],
+      "bytes": 281240,
+      "posterBytes": 3363531,
+      "triangles": 8448,
+      "dimensionsMetres": [
+        0.76912,
+        2.08,
+        0.26331
+      ],
+      "credit": "Original procedural studio props for Voicing Combo",
+      "license": "Project-original",
+      "axes": "glTF Y up, front +Z",
+      "cameraDirectionBlender": [
+        0.45,
+        -1.5,
+        0.4
+      ]
+    },
+    {
+      "id": "vu_meter",
+      "version": "1.0.0",
+      "priority": "B",
+      "model": "models/vu_meter.glb",
+      "poster": "posters/vu_meter.png",
+      "thumbnail": "thumbs/vu_meter.png",
+      "parts": [
+        "Needle"
+      ],
+      "animations": [],
+      "bytes": 69048,
+      "posterBytes": 5403450,
+      "triangles": 1396,
+      "dimensionsMetres": [
+        0.23,
+        0.163,
+        0.082
+      ],
+      "credit": "Original procedural studio props for Voicing Combo",
+      "license": "Project-original",
+      "axes": "glTF Y up, front +Z",
+      "cameraDirectionBlender": [
+        0.2,
+        -1.7,
+        0.45
+      ]
+    },
+    {
+      "id": "studio_stage",
+      "version": "1.0.0",
+      "priority": "C",
+      "model": "models/studio_stage.glb",
+      "poster": "posters/studio_stage.png",
+      "thumbnail": "thumbs/studio_stage.png",
+      "parts": [],
+      "animations": [],
+      "bytes": 575496,
+      "posterBytes": 5202469,
+      "triangles": 12024,
+      "dimensionsMetres": [
+        4.5,
+        2.675,
+        3.204
+      ],
+      "credit": "Original procedural studio props for Voicing Combo",
+      "license": "Project-original",
+      "axes": "glTF Y up, front +Z",
+      "cameraDirectionBlender": [
+        0.08,
+        -1.85,
+        0.85
+      ]
+    },
+    {
+      "id": "studio_light",
+      "version": "1.0.0",
+      "priority": "C",
+      "model": "models/studio_light.glb",
+      "poster": "posters/studio_light.png",
+      "thumbnail": "thumbs/studio_light.png",
+      "parts": [
+        "LampHead"
+      ],
+      "animations": [],
+      "bytes": 151740,
+      "posterBytes": 2548803,
+      "triangles": 3420,
+      "dimensionsMetres": [
+        0.56899,
+        1.4795,
+        0.38
+      ],
+      "credit": "Original procedural studio props for Voicing Combo",
+      "license": "Project-original",
+      "axes": "glTF Y up, front +Z",
+      "cameraDirectionBlender": [
+        0.7,
+        -1.5,
+        0.45
+      ]
+    },
+    {
+      "id": "tube_amp",
+      "version": "1.0.0",
+      "priority": "B",
+      "model": "models/tube_amp.glb",
+      "poster": "posters/tube_amp.png",
+      "thumbnail": "thumbs/tube_amp.png",
+      "parts": [
+        "Dial0",
+        "Dial1",
+        "Dial2",
+        "Dial3",
+        "Dial4"
+      ],
+      "animations": [],
+      "bytes": 505904,
+      "posterBytes": 5481300,
+      "triangles": 11108,
+      "dimensionsMetres": [
+        0.47,
+        0.4755,
+        0.311
+      ],
+      "credit": "Original procedural studio props for Voicing Combo",
+      "license": "Project-original",
+      "axes": "glTF Y up, front +Z",
+      "cameraDirectionBlender": [
+        0.65,
+        -1.5,
+        0.8
+      ]
+    }
+  ],
+  "covers": [
+    {
+      "id": "cover_C",
+      "poster": "covers/cover_C.png",
+      "thumbnail": "thumbs/cover_C.png",
+      "license": "Project-original",
+      "credit": "Original procedural print artwork"
+    },
+    {
+      "id": "cover_F",
+      "poster": "covers/cover_F.png",
+      "thumbnail": "thumbs/cover_F.png",
+      "license": "Project-original",
+      "credit": "Original procedural print artwork"
+    },
+    {
+      "id": "cover_Bb",
+      "poster": "covers/cover_Bb.png",
+      "thumbnail": "thumbs/cover_Bb.png",
+      "license": "Project-original",
+      "credit": "Original procedural print artwork"
+    },
+    {
+      "id": "cover_Eb",
+      "poster": "covers/cover_Eb.png",
+      "thumbnail": "thumbs/cover_Eb.png",
+      "license": "Project-original",
+      "credit": "Original procedural print artwork"
+    },
+    {
+      "id": "cover_Ab",
+      "poster": "covers/cover_Ab.png",
+      "thumbnail": "thumbs/cover_Ab.png",
+      "license": "Project-original",
+      "credit": "Original procedural print artwork"
+    },
+    {
+      "id": "cover_Db",
+      "poster": "covers/cover_Db.png",
+      "thumbnail": "thumbs/cover_Db.png",
+      "license": "Project-original",
+      "credit": "Original procedural print artwork"
+    },
+    {
+      "id": "cover_Gb",
+      "poster": "covers/cover_Gb.png",
+      "thumbnail": "thumbs/cover_Gb.png",
+      "license": "Project-original",
+      "credit": "Original procedural print artwork"
+    },
+    {
+      "id": "cover_B",
+      "poster": "covers/cover_B.png",
+      "thumbnail": "thumbs/cover_B.png",
+      "license": "Project-original",
+      "credit": "Original procedural print artwork"
+    },
+    {
+      "id": "cover_E",
+      "poster": "covers/cover_E.png",
+      "thumbnail": "thumbs/cover_E.png",
+      "license": "Project-original",
+      "credit": "Original procedural print artwork"
+    },
+    {
+      "id": "cover_A",
+      "poster": "covers/cover_A.png",
+      "thumbnail": "thumbs/cover_A.png",
+      "license": "Project-original",
+      "credit": "Original procedural print artwork"
+    },
+    {
+      "id": "cover_D",
+      "poster": "covers/cover_D.png",
+      "thumbnail": "thumbs/cover_D.png",
+      "license": "Project-original",
+      "credit": "Original procedural print artwork"
+    },
+    {
+      "id": "cover_G",
+      "poster": "covers/cover_G.png",
+      "thumbnail": "thumbs/cover_G.png",
+      "license": "Project-original",
+      "credit": "Original procedural print artwork"
+    }
+  ]
+}
