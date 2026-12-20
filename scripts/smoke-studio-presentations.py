@@ -81,7 +81,7 @@ def teacher(page,touch):
 
 
 def rulebook(page,touch):
-    press(page,page.get_by_role("button",name="롤북",exact=True),touch)
+    press(page,page.get_by_role("button",name="룰북",exact=True),touch)
     book=page.locator('[data-screen="rulebook"]')
     book.wait_for()
     for i,title in enumerate(TITLES):
@@ -137,7 +137,7 @@ def run(browser,url,w,h):
         page.locator(".studio-home").wait_for()
         before=persisted(page)
         if blocked:
-            for button,screen in [("교사용 시범","teacher"),("롤북","rulebook")]:
+            for button,screen in [("교사용 시범","teacher"),("룰북","rulebook")]:
                 press(page,page.get_by_role("button",name=button,exact=True))
                 page.locator(f'[data-screen="{screen}"]').wait_for()
                 page.set_viewport_size({"width":w,"height":h})

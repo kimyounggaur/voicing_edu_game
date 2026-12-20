@@ -13,6 +13,7 @@ import {
 export type LabelMode = "c" | "all" | "none";
 export const PROGRESS_VERSION = CONFIG.storageVersion;
 export const PROGRESS_KEY = "voicing-game";
+export const APPLIED_ROUND_IDS_KEPT = 100;
 
 export interface RecentRound {
   date: string;
@@ -138,7 +139,7 @@ export function sanitizeProgress(value: unknown, version: number = PROGRESS_VERS
     }
     p.stats = retireSingleKeyReturns(p.stats, p.learnedKeys);
     p.revoiceSeen = flag(raw.revoiceSeen);
-    if (Array.isArray(raw.appliedRoundIds)) p.appliedRoundIds = [...new Set(raw.appliedRoundIds.filter(validRoundId))];
+    if (Array.isArray(raw.appliedRoundIds)) p.appliedRoundIds = [...new Set(raw.appliedRoundIds.filter(validRoundId))].slice(-APPLIED_ROUND_IDS_KEPT);
   }
   return p;
 }
@@ -236,7 +237,7 @@ export function createProgressStore(source: StateStorage = browserStorage()) {
             foldLinkRecords(s.stats, result.linkRecords, result.abandoned, today),
             s.learnedKeys,
           );
-          const appliedRoundIds = [...s.appliedRoundIds, result.roundId];
+          const appliedRoundIds = [...s.appliedRoundIds, result.roundId].slice(-APPLIED_ROUND_IDS_KEPT);
           if (result.abandoned) {
             set({ stats, appliedRoundIds });
             return noFinish();
@@ -282,7 +283,7 @@ export function createProgressStore(source: StateStorage = browserStorage()) {
             set({ firstOpened: today, lastOpened: today });
             return false;
           }
-          const back = !s.welcomeBackShown && today === nextDay(s.firstOpened);
+          const back = s.introSeen && !s.welcomeBackShown && today === nextDay(s.firstOpened);
           set({ lastOpened: today, welcomeBackShown: s.welcomeBackShown || back });
           return back;
         },

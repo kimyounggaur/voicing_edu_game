@@ -136,7 +136,7 @@ export function App() {
   return <Landscape>
     <div data-studio-motion={motion} className="relative h-full w-full">
       <div className="h-full w-full" inert={!!overlay}>{body}</div>
-      {overlay && <div role="dialog" aria-label={overlay==="rulebook"?"롤북":"교사용 시범"} aria-modal="true" className="absolute inset-0 z-40 bg-[var(--ink)]" ref={rulebookRef} onKeyDown={e => {
+      {overlay && <div role="dialog" aria-label={overlay==="rulebook"?"룰북":"교사용 시범"} aria-modal="true" className="absolute inset-0 z-40 bg-[var(--ink)]" ref={rulebookRef} onKeyDown={e => {
         if (e.key === "Escape") { e.preventDefault(); closeOverlay(); }
         if (e.key === "Tab") {
           const els = [...(rulebookRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]),select:not([disabled]),a[href],[tabindex="0"]') ?? [])];

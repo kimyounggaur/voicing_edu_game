@@ -57,6 +57,7 @@ export function Review({problem, onBack, onNext}: {problem:ReviewProblem;onBack:
     };
   },[]);
   const play = async (kind:Playback["kind"]) => {
+    if (playback?.kind === kind) { stop(); return; }
     const notes = kind==="original" ? problem.original : kind==="hint" ? problem.suggested : notesForFingers(live.current.draft);
     if (!notes?.length) return;
     stop();
@@ -90,6 +91,7 @@ export function Review({problem, onBack, onNext}: {problem:ReviewProblem;onBack:
   const submit = () => { stop();setNotice("");update(submitReview(live.current)); };
   const hidden = session.phase==="retryHidden";
   const interactive = session.phase==="edit" || hidden;
+  const keyboardActive = interactive && !playback;
   const inspecting = session.phase==="inspect";
   const draft = notesForFingers(session.draft);
   const shown = playback ? playback.frame==="before" ? problem.start ?? [] : playback.notes
@@ -145,7 +147,7 @@ export function Review({problem, onBack, onNext}: {problem:ReviewProblem;onBack:
             <p className="font-bold text-[var(--brass-2)]">추천: {notesText(problem.suggested,problem.target)}</p>
             {showMovement && <>
               <p className="mt-1 text-sky-300">루트 {keyLabel(problem.start![0],problem.source!)} → {keyLabel(problem.suggested[0],problem.target)} (이동 합계 제외)</p>
-              {movement.map((m,i)=><p key={i} className={m.distance===0?"text-[var(--ok)]":"text-[var(--bad)]"}>
+              {movement.map((m,i)=><p key={i} className={m.distance===0?"text-[var(--ok)]":"text-[var(--voice-move)]"}>
                 {m.fromName} → {m.toName} {m.distance===0?"유지":`${m.distance}칸 ${m.toMidi>m.fromMidi?"↑":"↓"}`} · {m.fromRole}음 → {m.toRole}음
               </p>)}
               <p className="font-bold">윗 두 음 최소 {parFor(problem.start!,problem.target).cost}칸</p>
@@ -158,10 +160,10 @@ export function Review({problem, onBack, onNext}: {problem:ReviewProblem;onBack:
       <section className="flex min-h-0 flex-[2] flex-col gap-1" aria-label="복습 조작">
         <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
         {!hidden && session.phase!=="done" && <>
-          {problem.original!==null && <button type="button" className="btn shrink-0 px-2 text-sm" disabled={!problem.original.length} onClick={()=>void play("original")}>A · 내 입력 {listening}</button>}
-          <button type="button" className="btn shrink-0 px-2 text-sm" onClick={()=>void play("hint")}>{problem.original!==null?"B · ":""}추천 이음 {listening}</button>
+          {problem.original!==null && <button type="button" className="btn shrink-0 px-2 text-sm" disabled={!problem.original.length} onClick={()=>void play("original")}>{playback?.kind==="original"?"■ 멈춤":`A · 내 입력 ${listening}`}</button>}
+          <button type="button" className="btn shrink-0 px-2 text-sm" onClick={()=>void play("hint")}>{playback?.kind==="hint"?"■ 멈춤":`${problem.original!==null?"B · ":""}추천 이음 ${listening}`}</button>
           {!inspecting && <>
-            <button type="button" className="btn shrink-0 px-2 text-sm" disabled={!draft.length} onClick={()=>void play("draft")}>고친 손 {listening}</button>
+            <button type="button" className="btn shrink-0 px-2 text-sm" disabled={!draft.length} onClick={()=>void play("draft")}>{playback?.kind==="draft"?"■ 멈춤":`고친 손 ${listening}`}</button>
             {shorter && <button type="button" className="btn shrink-0 px-2 text-sm" onClick={()=>void play("hint")}>더 짧게 잇기</button>}
           </>}
         </>}
@@ -186,8 +188,8 @@ export function Review({problem, onBack, onNext}: {problem:ReviewProblem;onBack:
     </div>
     <div className="h-[clamp(114px,38%,296px)] shrink-0 flex flex-col" aria-label={interactive?"복습 입력 건반":"이음 재생 건반"}>
       <div className="h-9 shrink-0" aria-hidden={!ribbon}><VoiceRibbon view={ribbon}/></div>
-      <div className="flex-1 min-h-0"><Keyboard key={keyboardVersion} labels={labels} marks={marks} looks={looks} fingers={interactive?session.draft:fingersForHand(shown)}
-        disabled={!interactive} onFingersChange={interactive?applyDraft:undefined} onNotice={interactive?setNotice:undefined} movementMode={movementMode} onSelectionChange={setSelection}/></div>
+      <div className="flex-1 min-h-0"><Keyboard key={keyboardVersion} labels={labels} marks={marks} looks={looks} fingers={keyboardActive?session.draft:fingersForHand(shown)}
+        disabled={!keyboardActive} onFingersChange={keyboardActive?applyDraft:undefined} onNotice={keyboardActive?setNotice:undefined} movementMode={movementMode} onSelectionChange={setSelection}/></div>
     </div>
   </main>;
 }

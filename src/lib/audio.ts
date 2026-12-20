@@ -151,11 +151,16 @@ export class AudioVoices {
       try {
         if(voice.start<=now){
           if (typeof voice.gain.gain.cancelAndHoldAtTime==='function') voice.gain.gain.cancelAndHoldAtTime(now);
-          else voice.gain.gain.cancelScheduledValues(now);
+          else {
+            voice.gain.gain.cancelScheduledValues(now);
+            voice.gain.gain.setValueAtTime(voice.gain.gain.value,now);
+          }
           voice.gain.gain.linearRampToValueAtTime(0,at);
         }
-        for(const source of voice.sources) source.stop(at);
-      } catch { /* 이미 종료된 노드 */ }
+      } catch { /* 이미 종료된 게인 노드 */ }
+      for(const source of voice.sources) {
+        try { source.stop(at); } catch { /* 이미 종료된 노드 */ }
+      }
     }
   }
 }
@@ -163,7 +168,9 @@ export class AudioVoices {
 export class Piano {
   private ctx: AudioContext | null = null;
   private voices: AudioVoices | null = null;
+  private readonly loadedBytes = new Map<number, ArrayBuffer>();
   private loadingBytes: Promise<ReadonlyMap<number, ArrayBuffer>> | null = null;
+  private nextRetryAt = 0;
   private loadingSamples: Promise<void> | null = null;
   private awakening: Promise<void> | null = null;
   private pending: {deadline:number; group:AudioGroup; run:()=>void} | null = null;
@@ -205,28 +212,49 @@ export class Piano {
 
   /** 네트워크는 미리 시작해도 좋지만 소리 장치를 열지 않는다. */
   private preload() {
+    if(this.loadedBytes.size===SAMPLE_FILES.length)return Promise.resolve(this.loadedBytes);
     if(this.loadingBytes)return this.loadingBytes;
-    if(typeof document==='undefined')return Promise.resolve(new Map<number,ArrayBuffer>());
-    this.loadingBytes=Promise.all(SAMPLE_FILES.map(async ([note,file])=>{
+    if(typeof document==='undefined')return Promise.resolve(this.loadedBytes);
+    const now=typeof performance!=='undefined'?performance.now():Date.now();
+    if(this.nextRetryAt>now)return Promise.resolve(this.loadedBytes);
+    const missing=SAMPLE_FILES.filter(([note])=>!this.loadedBytes.has(note));
+    const run=Promise.all(missing.map(async ([note,file])=>{
       try {
         const res=await fetch(new URL(`samples/${file}.mp3`,document.baseURI).toString());
         if(!res.ok)throw new Error(`HTTP ${res.status}`);
         return [note,await res.arrayBuffer()] as const;
       } catch {return null;}
-    })).then(data=>new Map(data.filter((x): x is NonNullable<typeof x>=>x!==null)));
-    return this.loadingBytes;
+    })).then(data=>{
+      for(const entry of data)if(entry)this.loadedBytes.set(entry[0],entry[1]);
+      const after=typeof performance!=='undefined'?performance.now():Date.now();
+      this.nextRetryAt=this.loadedBytes.size<SAMPLE_FILES.length?after+10_000:0;
+      return this.loadedBytes;
+    }).finally(()=>{
+      if(this.loadingBytes===run)this.loadingBytes=null;
+    });
+    this.loadingBytes=run;
+    return run;
   }
   load():Promise<void> {
     const bytes=this.preload(), ctx=this.ctx, voices=this.voices;
     if(!ctx||!voices)return bytes.then(()=>{});
     if(this.loadingSamples)return this.loadingSamples;
-    this.loadingSamples=bytes.then(async sources=>{
-      await Promise.all([...sources].map(async ([note,data])=>{
-        try {voices.putSample(note,await ctx.decodeAudioData(data.slice(0)));} catch {/* 이 원본 위치만 합성 */}
+    if(voices.buffers.size===SAMPLE_FILES.length){this.loaded=true;return Promise.resolve();}
+    const run=bytes.then(async sources=>{
+      const pending=[...sources].filter(([note])=>!voices.buffers.has(note));
+      await Promise.all(pending.map(async ([note,data])=>{
+        if(this.ctx!==ctx||this.voices!==voices)return;
+        try {
+          const decoded=await ctx.decodeAudioData(data.slice(0));
+          if(this.ctx===ctx&&this.voices===voices)voices.putSample(note,decoded);
+        } catch {/* 이 원본 위치만 합성 */}
       }));
-      this.loaded=true;
+      if(this.ctx===ctx&&this.voices===voices)this.loaded=voices.buffers.size===SAMPLE_FILES.length;
+    }).finally(()=>{
+      if(this.loadingSamples===run)this.loadingSamples=null;
     });
-    return this.loadingSamples;
+    this.loadingSamples=run;
+    return run;
   }
   /** 로딩/깨우기 대기 상한. 시간 초과 시 합성 또는 무음으로 계속. */
   async ready():Promise<void> {

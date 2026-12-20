@@ -29,7 +29,7 @@ export function Result({info,onAgain,onHome,onLearn,onNextStep,onRulebook}:{
   return <main className="safe flex h-full min-h-0 flex-col gap-2">
     <header className="flex shrink-0 items-center justify-between">
       <h1 className="text-xl font-bold">합주 결과</h1>
-      <div className="flex gap-2">{onRulebook&&<button type="button" className="btn" onClick={onRulebook}>롤북</button>}<button type="button" className="btn" onClick={onHome}>{T.home}</button></div>
+      <div className="flex gap-2">{onRulebook&&<button type="button" className="btn" onClick={onRulebook}>룰북</button>}<button type="button" className="btn" onClick={onHome}>{T.home}</button></div>
     </header>
     <div className="flex min-h-0 flex-1 gap-2">
       <section className="flex min-h-0 flex-[3] flex-col gap-2">

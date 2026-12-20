@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type StateStorage } from "zustand/middleware";
 import {
-  createProgressStore, PROGRESS_KEY, PROGRESS_VERSION, reviewCount, sanitizeProgress,
+  APPLIED_ROUND_IDS_KEPT, createProgressStore, PROGRESS_KEY, PROGRESS_VERSION, reviewCount, sanitizeProgress,
 } from "@/store/progress";
 import { foldLinkRecords, validDate, type LinkRecord } from "@/lib/stats";
 import type { RoundResult } from "@/lib/round";
@@ -231,6 +231,31 @@ describe("link stats / round disposition", () => {
     expect(s.getState().recentRounds).toHaveLength(20);
     expect(s.getState().recentRounds[0].score).toBe(2100);
     expect(s.getState().recentRounds[19].score).toBe(200);
+  });
+
+  it("caps appliedRoundIds at the latest entries in finishRound and sanitizeProgress", () => {
+    const total = APPLIED_ROUND_IDS_KEPT + 15;
+    const s = createProgressStore(fakeStorage().storage);
+    for (let i = 1; i <= total; i++) s.getState().finishRound(result("r-" + i, 1, 2), day);
+    expect(s.getState().appliedRoundIds).toHaveLength(APPLIED_ROUND_IDS_KEPT);
+    expect(s.getState().appliedRoundIds[0]).toBe(`r-${16}`);
+    expect(s.getState().appliedRoundIds.at(-1)).toBe(`r-${total}`);
+    const sanitized = sanitizeProgress({
+      appliedRoundIds: Array.from({ length: total }, (_, i) => `s-${i + 1}`),
+    });
+    expect(sanitized.appliedRoundIds).toHaveLength(APPLIED_ROUND_IDS_KEPT);
+    expect(sanitized.appliedRoundIds[0]).toBe(`s-${16}`);
+    expect(sanitized.appliedRoundIds.at(-1)).toBe(`s-${total}`);
+  });
+
+  it("does not consume welcomeBackShown before intro is completed", () => {
+    const s = createProgressStore(fakeStorage().storage);
+    expect(s.getState().touchOpen("2026-12-17")).toBe(false);
+    expect(s.getState().touchOpen(day)).toBe(false);
+    expect(s.getState().welcomeBackShown).toBe(false);
+    s.getState().markIntroSeen();
+    expect(s.getState().touchOpen(day)).toBe(true);
+    expect(s.getState().welcomeBackShown).toBe(true);
   });
 });
 

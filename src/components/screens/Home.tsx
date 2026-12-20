@@ -46,7 +46,7 @@ export function Home({ onStart, onLearn, onRecap, onSettings, onRulebook, onTeac
       </div>
       <nav aria-label="연습실 메뉴" className="flex shrink-0 items-center gap-1">
         {onTeacher && <button type="button" className="btn studio-header-button" onClick={onTeacher}>교사용 시범</button>}
-        {onRulebook && <button type="button" className="btn studio-header-button" onClick={onRulebook}>롤북</button>}
+        {onRulebook && <button type="button" className="btn studio-header-button" onClick={onRulebook}>룰북</button>}
         <button type="button" className="btn studio-header-button" onClick={onSettings}>설정</button>
       </nav>
     </header>

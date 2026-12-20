@@ -233,7 +233,7 @@ export function Learn({ keyName, recap = false, onDone, onBack, onRulebook, onTe
             {state.marks.map((m,i) => <span key={i} className={`${i === state.index ? "underline underline-offset-2" : ""} ${m === "○" ? "text-[var(--muted)]" : "text-[var(--ok)]"}`} aria-label={LEARN_TEXT.progress(i+1,m)}>{m}</span>)}
           </div>
           {onTeacher&&<button type="button" className="btn !px-2 text-xs" onClick={()=>{checkpoint();stopPlayback();onTeacher()}}>시범</button>}
-          {onRulebook&&<button type="button" className="btn !px-2 text-xs" onClick={()=>{checkpoint();stopPlayback();onRulebook()}}>롤북</button>}
+          {onRulebook&&<button type="button" className="btn !px-2 text-xs" onClick={()=>{checkpoint();stopPlayback();onRulebook()}}>룰북</button>}
         </div>
       </header>
       <div className="flex min-h-0 flex-1 items-center gap-2">

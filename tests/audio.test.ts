@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Piano } from '../src/lib/audio';
+import { AudioVoices, Piano } from '../src/lib/audio';
 
 /** No audio hardware is needed to check gesture ownership, delayed first input, and cancellation. */
 class Param {
@@ -73,5 +73,52 @@ describe('first gesture, audio fallback, and cancellation',()=>{
     expect(piano.activeVoices).toBe(4);piano.cancel('catch');expect(piano.activeVoices).toBe(1);
     context()!.state='suspended';context()!.listeners.forEach(cb=>cb());expect(piano.now()).toBeNull();expect(changes).toHaveBeenCalledWith('suspended');
     off();piano.cancel();expect(piano.activeVoices).toBe(0);
+  });
+  it('anchors gain before ramping when cancelAndHoldAtTime is missing and stops sibling sources after a throw',()=>{
+    const ctx=new FakeContext();
+    ctx.state='running';
+    const order:string[]=[];
+    const createGain=()=>{
+      const node=new Node();
+      node.gain.value=0.42;
+      (node.gain as {cancelAndHoldAtTime?:unknown}).cancelAndHoldAtTime=undefined;
+      node.gain.cancelScheduledValues=vi.fn(()=>{order.push('cancelScheduledValues');});
+      node.gain.setValueAtTime=vi.fn(()=>{order.push('setValueAtTime');});
+      node.gain.linearRampToValueAtTime=vi.fn(()=>{order.push('linearRampToValueAtTime');});
+      return node;
+    };
+    ctx.createGain=createGain;
+    const voices=new AudioVoices(ctx as unknown as BaseAudioContext);
+    voices.key(60,9,0.5,'key');
+    expect(ctx.sources).toHaveLength(3);
+    order.length=0;
+    ctx.sources[0].stop=vi.fn(()=>{throw new Error('already stopped');});
+    voices.cancel('key');
+    expect(order).toEqual(['cancelScheduledValues','setValueAtTime','linearRampToValueAtTime']);
+    expect(ctx.sources[1].stop).toHaveBeenCalledWith(10.035);
+    expect(ctx.sources[2].stop).toHaveBeenCalledWith(10.035);
+  });
+  it('throttles retries after preload failure and recovers missing samples after cooldown',async()=>{
+    vi.useFakeTimers({toFake:['setTimeout','clearTimeout','performance']});
+    const holder:{ctx?:FakeContext}={};
+    let ok=false;
+    const fetchMock=vi.fn(async ()=>({ok,status:ok?200:503,arrayBuffer:async()=>new ArrayBuffer(4)}));
+    vi.stubGlobal('window',{AudioContext: class extends FakeContext {constructor(){super();holder.ctx=this;}}});
+    vi.stubGlobal('document',{baseURI:'https://example.test/path/'});
+    vi.stubGlobal('fetch',fetchMock);
+    const piano=new Piano();
+    piano.unlock();
+    await piano.load();
+    expect(fetchMock).toHaveBeenCalledTimes(11);
+    expect(piano.sampleCount).toBe(0);
+    expect(piano.loaded).toBe(false);
+    await piano.load();
+    expect(fetchMock).toHaveBeenCalledTimes(11);
+    ok=true;
+    await vi.advanceTimersByTimeAsync(10_001);
+    await piano.load();
+    expect(fetchMock).toHaveBeenCalledTimes(22);
+    expect(piano.sampleCount).toBe(11);
+    expect(piano.loaded).toBe(true);
   });
 });

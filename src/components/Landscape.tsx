@@ -1,19 +1,16 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { T } from "@/lib/strings";
-import { logicalViewport } from "@/lib/viewport";
+import { viewportFrame } from "@/lib/viewport";
 
 export function Landscape({ children }: { children: ReactNode }) {
   const [size, setSize] = useState<{ w: number; h: number; rotated: boolean; ok: boolean; x: number; y: number } | null>(null);
   useEffect(() => {
     const touch = window.matchMedia("(pointer: coarse)");
     const update = () => {
-      const vv = window.visualViewport;
       // Pinch zoom remains usable on non-keyboard screens. Logical layout uses
       // physical CSS viewport rather than the zoomed subsection.
-      const w = vv && vv.scale === 1 ? vv.width : window.innerWidth;
-      const h = vv && vv.scale === 1 ? vv.height : window.innerHeight;
-      setSize({ ...logicalViewport(w,h,touch.matches), x: vv?.offsetLeft ?? 0, y: vv?.offsetTop ?? 0 });
+      setSize(viewportFrame(window.innerWidth, window.innerHeight, touch.matches, window.visualViewport));
     };
     update();
     window.addEventListener("resize", update);

@@ -56,6 +56,7 @@ function VoiceTrail({state}:{state:RoundState}) {
 
 export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:RoundResult)=>void}) {
   const labels=useProgress(s=>s.settings.labels);
+  const root=useRef<HTMLDivElement>(null);
   const driver=useRef<GameDriver|null>(null);
   const [view,setView]=useState<GameView|null>(null);
   const [fingers,setFingers]=useState<Finger[]>([]);
@@ -124,7 +125,8 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
     const onPause=()=>pause();
     const onPauseKey=(e:KeyboardEvent)=>{
       if(e.defaultPrevented || e.repeat || e.altKey || e.shiftKey || e.ctrlKey || e.metaKey || e.key!=="Enter")return;
-      if(e.target instanceof HTMLElement && (e.target.closest("button,input,textarea,select,a,[contenteditable=true]") || e.target.closest("[data-role='keyboard']")))return;
+      if(root.current?.closest("[inert]"))return;
+      if(e.target instanceof HTMLElement && e.target.closest("button,input,textarea,select,a,[contenteditable=true]"))return;
       e.preventDefault();
       if(controller.state.phase==="paused"){piano.unlock();resume();} else pause();
     };
@@ -200,6 +202,7 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
   const currentHand=state.voicedHand;
   let action:string=GAME_T.ready;
   let feedback="";
+  let feedbackError=waiting;
   if(phase==="countIn")action=GAME_T.countdown;
   else if(phase==="playing") action=waiting?GAME_T.waiting:current?.caught?GAME_T.hold:GAME_T.open;
   if(miss){
@@ -213,14 +216,14 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
   }
   if(!lastCatch && state.phase==="ready" && fingers.length===3){
     const answer=judge(chord,notesForFingers(fingers));
-    if(!answer.ok)feedback=feedbackText(answer,chord);
+    if(!answer.ok){feedback=feedbackText(answer,chord);feedbackError=true;}
   }
   if(current?.caught && currentHand && lastCatch && currentHand.some((n,i)=>n!==lastCatch.hand[i])){
     feedback=`다시 짚었어요. ${movementText(lastCatch.hand,currentHand,chord,chord)}`;
   }
 
   return (
-    <div className="no-touch-ui safe studio-game flex h-full shrink-0 flex-col" aria-label="보이싱 콤보 게임">
+    <div ref={root} className="no-touch-ui safe studio-game flex h-full shrink-0 flex-col" aria-label="보이싱 콤보 게임">
       <div inert={phase==="paused"} className="studio-game-content flex min-h-0 flex-1 flex-col">
       <header className="studio-game-header">
         <div><span className="studio-stat-label">{T.time}</span><strong>{Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</strong></div>
@@ -248,7 +251,7 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
         </div>
         <div className="studio-game-feedback">
           <div className="studio-game-action" role="status"><span className={waiting && !notice ? "studio-waiting-long" : ""}>{notice||action}</span>{waiting && !notice && <span className="studio-waiting-short">다음 첫 박에 다시</span>}</div>
-          {feedback && <div className={`studio-game-response ${waiting?"text-[var(--bad)]":"text-[var(--ok)]"}`} role="status">{feedback}</div>}
+          {feedback && <div className={`studio-game-response ${feedbackError?"text-[var(--bad)]":"text-[var(--ok)]"}`} role="status">{feedback}</div>}
         </div>
       </section>
 

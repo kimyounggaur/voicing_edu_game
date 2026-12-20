@@ -47,8 +47,8 @@ with sync_playwright() as p:
             lesson.get_by_role("button",name="직접 짚기").click()
             assert actual==lesson.locator('[data-midi][aria-pressed=true]').evaluate_all('(a)=>a.map(x=>+x.dataset.midi).sort((a,b)=>a-b)')
             # Rulebook opens without changing the lesson.
-            lesson.get_by_role("button",name="롤북").click()
-            dialog=page.get_by_role("dialog",name="롤북")
+            lesson.get_by_role("button",name="룰북").click()
+            dialog=page.get_by_role("dialog",name="룰북")
             dialog.wait_for()
             page.keyboard.press("Escape")
             assert dialog.count()==0
