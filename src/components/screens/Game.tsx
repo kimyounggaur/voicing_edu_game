@@ -1,4 +1,6 @@
 "use client";
+import { CueQueue, tee } from "@/lib/stage/stageCues";
+import { BandWatch } from "@/lib/stage/bandWatch";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, type KeyLook } from "@/components/Keyboard";
 import { piano } from "@/lib/audio";
@@ -79,7 +81,10 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
     const picker=buildPicker({learnedKeys:progress.learnedKeys,unlockedCount:progress.unlockedCount,review:progress.stats,seed:seed[0]});
     const clock=new MusicClock(()=>performance.now()/1000,()=>piano.now());
     const roundId=typeof crypto.randomUUID==="function"?crypto.randomUUID():`${Date.now()}-${seed[0]}`;
-    const controller=new GameDriver(createRound(picker,{roundId}),clock,gameAudio(clock),r=>endCallback.current(r));
+    const queue=new CueQueue();
+    const watch=new BandWatch(at=>Math.floor((at-controller.timeline.barAt(0))/controller.timeline.barSec+1e-6));
+    const port=tee(gameAudio(clock),queue,()=>clock.nowSec(),watch);
+    const controller:GameDriver=new GameDriver(createRound(picker,{roundId}),clock,port,r=>endCallback.current(r));
     driver.current=controller;
     void piano.load();
     // Timer advances rules and schedules audio. rAF ONLY reads position for presentation.
@@ -93,6 +98,8 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
     const display=(ts:number)=>{
       if(ts-lastFrame>=40){
         lastFrame=ts;publish();
+        // 무대가 들어올 때까지는 비우기만 한다.
+        queue.due(clock.nowSec());watch.take();
       }
       if(controller.state.phase!=="paused"&&controller.state.phase!=="ended")raf=requestAnimationFrame(display);
     };
