@@ -7,6 +7,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "export",
   images: { unoptimized: true },
+  // 값이 없을 때도 빈 글자로 박아 두어야 점검용 코드가 보통 빌드에서 빠진다.
+  env: { NEXT_PUBLIC_STAGE_QA: process.env.NEXT_PUBLIC_STAGE_QA ?? "" },
   turbopack: {
     rules: {
       "*.css": {

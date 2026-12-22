@@ -30,4 +30,11 @@ describe("studio separate storage", () => {
     a.getState().hydrate(ctx); a.getState().checkpoint(resume,ctx);
     expect(a.getState().available).toBe(false); expect(a.getState().resume).toEqual(resume);
   });
+  it("keeps the stage choice and falls back to auto for old or unknown values", () => {
+    expect(parseStudioPrefs('{"version":1,"motion":"reduced"}',ctx).prefs).toMatchObject({motion:"reduced",stage:"auto"});
+    expect(parseStudioPrefs('{"version":1,"stage":"3d"}',ctx).prefs.stage).toBe("auto");
+    const store = memory(), a = createStudioPrefsStore(store); a.getState().hydrate(ctx); a.getState().configure({stage:"on"});
+    const b = createStudioPrefsStore(store); b.getState().hydrate(ctx); expect(b.getState().stage).toBe("on");
+    b.getState().configure({stage:"off"}); expect(JSON.parse(store.getItem(STUDIO_KEY)!)).toMatchObject({version:1,stage:"off"});
+  });
 });

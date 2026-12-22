@@ -1,6 +1,10 @@
 "use client";
+import { EnsembleStage } from "@/components/stage/EnsembleStage";
+import { StageText, type StageLine } from "@/components/stage/StageText";
+import type { StageFeed, StageMode } from "@/components/stage/stageRunner";
 import { CueQueue, tee } from "@/lib/stage/stageCues";
 import { BandWatch } from "@/lib/stage/bandWatch";
+import { stageView, type StageView } from "@/lib/stage/stageView";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, type KeyLook } from "@/components/Keyboard";
 import { piano } from "@/lib/audio";
@@ -19,7 +23,8 @@ import { useProgress } from "@/store/progress";
 export type { RoundResult } from "@/lib/round";
 
 type Position = ReturnType<GameDriver["position"]>;
-type GameView = {state: RoundState;position: Position};
+type GameView = {state: RoundState;position: Position;feed: StageFeed;stage: StageView};
+const FLAT_NOTICE: Partial<Record<string,string>> = {slow:"기기가 버거워해서 평면 화면으로 바꿨어요.",lost:"3D 그림이 끊겨 평면 화면으로 이어 가요."};
 
 function gameAudio(clock: MusicClock): GameAudioPort {
   const time=(at:number)=>{
@@ -58,6 +63,8 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
   const labels=useProgress(s=>s.settings.labels);
   const root=useRef<HTMLDivElement>(null);
   const driver=useRef<GameDriver|null>(null);
+  const feed=useRef<StageFeed|null>(null);
+  const [stageMode,setStageMode]=useState<StageMode>({mode:"flat",why:null});
   const [view,setView]=useState<GameView|null>(null);
   const [fingers,setFingers]=useState<Finger[]>([]);
   const [notice,setNotice]=useState("");
@@ -69,8 +76,9 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
 
   const publish=useCallback(()=>{
     const controller=driver.current;
-    if(!controller)return;
-    setView({state:controller.state,position:controller.position()});
+    const source=feed.current;
+    if(!controller||!source)return;
+    setView({state:controller.state,position:controller.position(),feed:source,stage:stageView(controller.state,controller.timeline,source.now())});
   },[]);
 
   useEffect(()=>{
@@ -85,6 +93,7 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
     const watch=new BandWatch(at=>Math.floor((at-controller.timeline.barAt(0))/controller.timeline.barSec+1e-6));
     const port=tee(gameAudio(clock),queue,()=>clock.nowSec(),watch);
     const controller:GameDriver=new GameDriver(createRound(picker,{roundId}),clock,port,r=>endCallback.current(r));
+    feed.current={driver:controller,now:()=>clock.nowSec(),queue,watch,fingers:[],touches:[],staged:false};
     driver.current=controller;
     void piano.load();
     // Timer advances rules and schedules audio. rAF ONLY reads position for presentation.
@@ -98,8 +107,8 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
     const display=(ts:number)=>{
       if(ts-lastFrame>=40){
         lastFrame=ts;publish();
-        // 무대가 들어올 때까지는 비우기만 한다.
-        queue.due(clock.nowSec());watch.take();
+        // 무대가 없을 때는 아무도 쓰지 않는 사건을 여기서 버린다.
+        if(feed.current&&!feed.current.staged){queue.due(clock.nowSec());watch.take();}
       }
       if(controller.state.phase!=="paused"&&controller.state.phase!=="ended")raf=requestAnimationFrame(display);
     };
@@ -160,8 +169,15 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
     piano.unlock();
     controller.hand(notesForFingers(next));
     if(playedMidi!==undefined)piano.play(playedMidi,CONFIG.gains.gameKey);
+    if(feed.current){feed.current.fingers=next;if(playedMidi!==undefined&&feed.current.staged)feed.current.touches.push(playedMidi);}
     setFingers(next);setNotice("");publish();
   },[publish]);
+
+  const changeStage=useCallback((next:StageMode)=>{
+    setStageMode(next);
+    const text=next.mode==="flat"&&next.why?FLAT_NOTICE[next.why]:undefined;
+    if(text)setNotice(text);
+  },[]);
 
   const isPaused=view?.state.phase==="paused";
   useEffect(()=>{if(isPaused)resumeButton.current?.focus();},[isPaused]);
@@ -207,6 +223,7 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
   const currentHand=state.voicedHand;
   let action:string=GAME_T.ready;
   let feedback="";
+  let movement="";
   let feedbackError=waiting;
   if(phase==="countIn")action=GAME_T.countdown;
   else if(phase==="playing") action=waiting?GAME_T.waiting:current?.caught?GAME_T.hold:GAME_T.open;
@@ -215,20 +232,30 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
   } else if(lastCatch) {
     if(!lastCatch.onTime) feedback="다시 이었어요 · 이번 코드는 0점";
     else if(lastCatch.fromHand) {
-      const movement=movementText(lastCatch.fromHand,lastCatch.hand,chord,lastCatch.fromChordId?CHORDS_BY_ID.get(lastCatch.fromChordId):undefined);
+      movement=movementText(lastCatch.fromHand,lastCatch.hand,chord,lastCatch.fromChordId?CHORDS_BY_ID.get(lastCatch.fromChordId):undefined);
       feedback=`${lastCatch.cost===lastCatch.par?"최단 이음":"제때"} +${lastCatch.points} · ${movement}`;
-    } else feedback=`제때 +${lastCatch.points} · ${chord.name} 맞아요.`;
+    } else {movement=`${chord.name} 맞아요.`;feedback=`제때 +${lastCatch.points} · ${movement}`;}
   }
   if(!lastCatch && state.phase==="ready" && fingers.length===3){
     const answer=judge(chord,notesForFingers(fingers));
     if(!answer.ok){feedback=feedbackText(answer,chord);feedbackError=true;}
   }
   if(current?.caught && currentHand && lastCatch && currentHand.some((n,i)=>n!==lastCatch.hand[i])){
-    feedback=`다시 짚었어요. ${movementText(lastCatch.hand,currentHand,chord,chord)}`;
+    movement=movementText(lastCatch.hand,currentHand,chord,chord);
+    feedback=`다시 짚었어요. ${movement}`;
   }
 
+  const in3d=stageMode.mode==="3d";
+  let line:StageLine|null=null;
+  if(notice)line={id:`notice-${notice}`,text:notice,tone:"guide",brief:false};
+  else if(waiting)line={id:`miss-${current?.occurrence}`,text:feedback,sub:"다음 마디 첫 박에 다시",tone:"bad",brief:false};
+  else if(feedback)line={id:`say-${current?.occurrence??0}-${feedback}`,text:movement&&feedback.endsWith(movement)?movement:feedback,tone:feedbackError?"bad":"plain",brief:!feedbackError};
+  else if(phase==="ready")line={id:"ready",text:GAME_T.ready,tone:"guide",brief:false};
+
   return (
-    <div ref={root} className="no-touch-ui safe studio-game flex h-full shrink-0 flex-col" aria-label="보이싱 콤보 게임">
+    <div ref={root} data-stage={in3d?"3d":"flat"} className="no-touch-ui safe studio-game relative flex h-full shrink-0 flex-col" aria-label="보이싱 콤보 게임">
+      <EnsembleStage feed={view.feed} onMode={changeStage}/>
+      {in3d&&lastCatch?.onTime&&<div key={lastCatch.occurrence} className="studio-stage-pop" aria-hidden="true">+{lastCatch.points}<small>{lastCatch.fromHand&&lastCatch.cost===lastCatch.par?"최단 이음":lastCatch.fromHand?"제때":""}</small></div>}
       <div inert={phase==="paused"} className="studio-game-content flex min-h-0 flex-1 flex-col">
       <header className="studio-game-header">
         <div><span className="studio-stat-label">{T.time}</span><strong>{Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</strong></div>
@@ -237,7 +264,7 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
         <button type="button" aria-label={T.pause} disabled={phase==="paused"||phase==="ended"} onClick={()=>window.dispatchEvent(new Event("voicing-game-pause"))} className="btn studio-pause">Ⅱ <span>{T.pause}</span></button>
       </header>
 
-      <section className="studio-game-stage">
+      {in3d?<StageText view={view.stage} now={state.voicedChord?.name??null} line={line}/>:<section className="studio-game-stage">
         <div className="studio-chord-grid">
           <div className="studio-previous">
             <span className="studio-stat-label">{GAME_T.back}</span><strong className="studio-side-chord">{previous ? CHORDS_BY_ID.get(previous.chordId)?.name ?? previous.chordId : "—"}</strong>
@@ -258,11 +285,11 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
           <div className="studio-game-action" role="status"><span className={waiting && !notice ? "studio-waiting-long" : ""}>{notice||action}</span>{waiting && !notice && <span className="studio-waiting-short">다음 첫 박에 다시</span>}</div>
           {feedback && <div className={`studio-game-response ${feedbackError?"text-[var(--bad)]":"text-[var(--ok)]"}`} role="status">{feedback}</div>}
         </div>
-      </section>
+      </section>}
 
-      <div className="studio-beat-strip" aria-label={phase==="countIn"?"넷 세기":"현재 박자"}>
+      {!in3d&&<div className="studio-beat-strip" aria-label={phase==="countIn"?"넷 세기":"현재 박자"}>
         {[0,1,2,3].map(i=><span key={i} aria-current={i===activeBeat?"step":undefined} className={`studio-beat ${i===0?"is-downbeat":""} ${i===activeBeat?"is-current":""}`}>{i+1}</span>)}
-      </div>
+      </div>}
       <div className="studio-game-keyboard">
         <Keyboard labels={labels} looks={looks} marks={marks} fingers={fingers} disabled={phase==="paused"||phase==="ended"} onFingersChange={handChange} onNotice={setNotice}/>
       </div>

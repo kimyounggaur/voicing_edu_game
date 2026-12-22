@@ -22,6 +22,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
   const motion = useStudioPrefs(s=>s.motion);
   const art = useStudioPrefs(s=>s.art);
   const lessonInput = useStudioPrefs(s=>s.lessonInput);
+  const stage = useStudioPrefs(s=>s.stage);
   const configure = useStudioPrefs(s=>s.configure);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -78,6 +79,11 @@ export function Settings({ onBack }: { onBack: () => void }) {
           <div className="font-bold">그래픽</div>
           <div className="flex gap-2">{(["auto","still"] as const).map(v=><button key={v} type="button" className={`btn flex-1 ${art===v?"btn-primary":""}`} aria-pressed={art===v} onClick={()=>configure({art:v})}>{v==="auto"?"자동":"정지 이미지"}</button>)}</div>
           <p className="text-xs text-[var(--muted)]">정지 이미지는 모든 수업과 합주에서 사용할 수 있어요.</p>
+        </section>
+        <section className="panel flex flex-col gap-2 p-3">
+          <div className="font-bold">합주 무대</div>
+          <div className="flex gap-2">{([["auto","자동"],["on","3D"],["off","평면"]] as const).map(([v,label])=><button key={v} type="button" className={`btn flex-1 ${stage===v?"btn-primary":""}`} aria-pressed={stage===v} onClick={()=>configure({stage:v})}>{label}</button>)}</div>
+          <p className="text-xs text-[var(--muted)]">{art==="still"&&stage!=="off"?"그래픽이 ‘정지 이미지’라서 지금은 평면으로 나와요.":"3D가 버거운 기기에서는 스스로 평면으로 바뀌어요."}</p>
         </section>
         <section className="panel flex flex-col gap-2 p-3">
           <div className="font-bold">수업 입력</div>

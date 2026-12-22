@@ -4,12 +4,13 @@ import { KEY_ORDER, KEYBOARD_LOW, KEYBOARD_HIGH, type KeyName } from "@/lib/musi
 import type { LessonResume } from "@/lib/lessonResume";
 import type { Finger } from "@/lib/fingers";
 import type { LearnMark } from "@/lib/learn";
+import type { StagePref } from "@/lib/stage/stageGate";
 
 export const STUDIO_KEY = "voicing-studio-ui-v1";
-export type StudioPrefs = { version: 1; motion: "system" | "reduced"; art: "auto" | "still"; lessonInput: "direct" | "select"; resume: LessonResume | null };
+export type StudioPrefs = { version: 1; motion: "system" | "reduced"; art: "auto" | "still"; lessonInput: "direct" | "select"; stage: StagePref; resume: LessonResume | null };
 type ProgressContext = { unlockedCount: number; learnedKeys: readonly KeyName[] };
 type Storage = { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void; removeItem: (key: string) => void };
-const defaults = (): StudioPrefs => ({ version: 1, motion: "system", art: "auto", lessonInput: "direct", resume: null });
+const defaults = (): StudioPrefs => ({ version: 1, motion: "system", art: "auto", lessonInput: "direct", stage: "auto", resume: null });
 const object = (x: unknown): Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x) ? x as Record<string, unknown> : {};
 export function validateResume(value: unknown, context: ProgressContext): LessonResume | null {
   const r = object(value);
@@ -36,12 +37,13 @@ export function parseStudioPrefs(raw: string | null, context: ProgressContext): 
     if (data.version !== 1) return { prefs: defaults(), future: false };
     return { future: false, prefs: { version: 1, motion: data.motion === "reduced" ? "reduced" : "system",
       art: data.art === "still" ? "still" : "auto", lessonInput: data.lessonInput === "select" ? "select" : "direct",
+      stage: data.stage === "on" || data.stage === "off" ? data.stage : "auto",
       resume: validateResume(data.resume, context) } };
   } catch { return { prefs: defaults(), future: false }; }
 }
 type State = StudioPrefs & { available: boolean; loaded: boolean;
   hydrate: (context: ProgressContext) => void;
-  configure: (update: Partial<Pick<StudioPrefs, "motion"|"art"|"lessonInput">>) => void;
+  configure: (update: Partial<Pick<StudioPrefs, "motion"|"art"|"lessonInput"|"stage">>) => void;
   checkpoint: (resume: LessonResume | null, context: ProgressContext) => void;
   reset: () => void };
 function browserStorage(): Storage {
@@ -52,8 +54,8 @@ export function createStudioPrefsStore(storage = browserStorage()) {
   return create<State>((set, get) => {
     const save = () => {
       if (!writable || !get().loaded) return;
-      const { version, motion, art, lessonInput, resume } = get();
-      try { storage.setItem(STUDIO_KEY, JSON.stringify({ version, motion, art, lessonInput, resume })); }
+      const { version, motion, art, lessonInput, stage, resume } = get();
+      try { storage.setItem(STUDIO_KEY, JSON.stringify({ version, motion, art, lessonInput, stage, resume })); }
       catch { writable = false; set({ available: false }); }
     };
     return { ...defaults(), available: true, loaded: false,
