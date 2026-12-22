@@ -59,7 +59,7 @@
       "license": "Project-original",
       "axes": "glTF Y up, front +Z",
       "cameraDirectionBlender": [
-        0.0,
+        0,
         -0.6,
         1.8
       ]
@@ -233,7 +233,7 @@
       "license": "Project-original",
       "axes": "glTF Y up, front +Z",
       "cameraDirectionBlender": [
-        1.0,
+        1,
         -1.8,
         1.25
       ]
@@ -469,5 +469,23 @@
       "license": "Project-original",
       "credit": "Original procedural print artwork"
     }
-  ]
+  ],
+  "stage": {
+    "file": "stage/ensemble.json",
+    "bytes": 1699570,
+    "sha256": "19fa615ad2b5c358219184aedd398aa77168d26a49d2e57609c7786a2b5bff74",
+    "triangles": 64824,
+    "meshes": 48,
+    "models": [
+      "studio_stage",
+      "upright_bass",
+      "jazz_drum_kit",
+      "grand_piano",
+      "tube_amp",
+      "vu_meter",
+      "studio_light"
+    ],
+    "credit": "Merged from the studio props above",
+    "license": "Project-original"
+  }
 }
