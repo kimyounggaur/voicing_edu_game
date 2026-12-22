@@ -198,8 +198,9 @@ button:disabled { cursor: not-allowed; }
 .studio-bar-progress span { height: 4px; border-radius: 2px; flex: 1; background: #486062; }
 .studio-bar-progress span.is-complete { background: var(--studio-brass); }
 .studio-previous, .studio-future { display: flex; align-items: center; justify-content: center; text-align: center; color: var(--studio-muted); }
-.studio-previous { flex-direction: column; }
-.studio-voice-history { margin: 4px auto 0; width: 65%; height: clamp(12px, 3cqh, 32px); }
+.studio-chord-grid { grid-template-rows: minmax(0, 1fr); }
+.studio-previous { flex-direction: column; min-height: 0; }
+.studio-voice-history { flex: 0 1 auto; min-height: 12px; margin: 4px auto 0; width: 80%; height: clamp(22px, 6.4cqh, 44px); }
 .studio-side-chord { font: 700 clamp(16px, 3cqw, 38px)/1.12 var(--code-font); display: block; margin-top: 4px; overflow-wrap: anywhere; }
 .studio-future { gap: 8px; }
 .studio-later-code { display: none; }

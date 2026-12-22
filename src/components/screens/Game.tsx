@@ -11,6 +11,7 @@ import { notesForFingers, type Finger } from "@/lib/fingers";
 import { CHORDS_BY_ID, roleFor } from "@/lib/music";
 import { feedbackText, judge, movementText } from "@/lib/grade";
 import { barsForChord, stageForCombo } from "@/lib/score";
+import { trailHands, voiceTrail } from "@/lib/voiceTrail";
 import { GAME_T, T } from "@/lib/strings";
 import { useProgress } from "@/store/progress";
 export type { RoundResult } from "@/lib/round";
@@ -36,20 +37,17 @@ function gameAudio(clock: MusicClock): GameAudioPort {
   };
 }
 
+const TRAIL_COLOR={root:"var(--voice-root)",hold:"var(--voice-hold)",move:"var(--voice-move)",rest:"var(--studio-text)"} as const;
 /** Last actual caught notes only; the future has chord names but never shapes. */
 function VoiceTrail({state}:{state:RoundState}) {
-  const records=state.catches.slice(-3);
-  const hands=records.map((record,i)=>i===records.length-1 && state.voicedHand ? state.voicedHand : record.hand);
+  const hands=trailHands(state),{lines,dots}=voiceTrail(hands);
+  const notes=hands.flat(),high=Math.max(...notes),span=Math.max(12,high-Math.min(...notes));
   const x=(i:number)=>hands.length===1?52:10+i*84/(hands.length-1);
-  const y=(n:number)=>3+(76-n)*24/28;
+  const y=(n:number)=>4+(high-n)*22/span;
   return (
-    <svg role="img" aria-label={GAME_T.voices} viewBox="0 0 106 30" preserveAspectRatio="none" className="h-full w-full" style={{maxHeight:32}}>
-      {([0,1,2] as const).map((voice)=>(
-        <g key={voice} stroke={voice===0?"#91C9FF":voice===1?"#73E7C5":"#FFB579"} fill="none" strokeWidth={1.25}>
-          {hands.length>1&&<polyline points={hands.map((h,i)=>`${x(i)},${y(h[voice])}`).join(" ")}/>}
-          {hands.map((h,i)=><circle key={i} cx={x(i)} cy={y(h[voice])} r={1.65} fill={voice===0?"#91C9FF":voice===1?"#73E7C5":"#FFB579"} />)}
-        </g>
-      ))}
+    <svg role="img" aria-label={GAME_T.voices} viewBox="0 0 106 30" preserveAspectRatio="none" className="h-full w-full" fill="none" strokeLinecap="round">
+      {lines.map(l=><path key={`${l.step}-${l.to}`} data-tone={l.tone} d={`M${x(l.step)} ${y(l.from)}L${x(l.step+1)} ${y(l.to)}`} strokeWidth={2} vectorEffect="non-scaling-stroke" style={{stroke:TRAIL_COLOR[l.tone]}}/>)}
+      {dots.map(d=><path key={`${d.step}-${d.midi}`} data-dot={d.tone} d={`M${x(d.step)} ${y(d.midi)}h.01`} strokeWidth={6} vectorEffect="non-scaling-stroke" style={{stroke:TRAIL_COLOR[d.tone]}}/>)}
     </svg>
   );
 }
@@ -172,7 +170,7 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
     if(current?.caught && view.state.voicedHand && chord.id===view.state.voicedChord?.id)for(const midi of view.state.voicedHand){
       if(fingers.some(f=>f.midi===midi)){
         const catchRecord=view.state.catches.find(r=>r.occurrence===current.occurrence);
-        result[midi]=catchRecord?.fromHand?.includes(midi)?"shared":"right";
+        result[midi]=catchRecord?.fromHand?.includes(midi)?"shared":"moved";
       }
     }
     if(miss)for(const midi of miss.suggested)if(!fingers.some(f=>f.midi===midi))result[midi]="guide";

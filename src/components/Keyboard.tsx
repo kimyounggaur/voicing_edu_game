@@ -6,7 +6,7 @@ import { FINGER_TEXT } from "@/lib/strings";
 import { WHITE_KEYS } from "@/lib/voiceView";
 import type { LabelMode } from "@/store/progress";
 
-export type KeyLook = "pressed" | "guide" | "reveal" | "wrong" | "right" | "departed" | "shared";
+export type KeyLook = "pressed" | "guide" | "reveal" | "wrong" | "right" | "departed" | "shared" | "moved";
 export interface KeyboardProps {
   looks?: Record<number, KeyLook>;
   marks?: Record<number, string>;
@@ -35,8 +35,9 @@ const color: Record<KeyLook, string> = {
   wrong: "bg-[var(--bad)] text-[#2a0905]",
   departed: "ring-2 ring-inset ring-[var(--brass)] outline-dashed -outline-offset-4 outline-[#756128]",
   shared: "bg-[var(--ok)] text-[#062a20] ring-2 ring-inset ring-white",
+  moved: "bg-[var(--voice-move)] text-[#2a1505]",
 };
-const SYMBOL: Partial<Record<KeyLook, string>> = { reveal: "●", right: "✓", wrong: "✕", guide: "○", departed: "·", shared: "＝" };
+const SYMBOL: Partial<Record<KeyLook, string>> = { reveal: "●", right: "✓", wrong: "✕", guide: "○", departed: "·", shared: "＝", moved: "✓" };
 type Pointer = { id: FingerId; origin: number; existing: boolean; moved: boolean };
 const EMPTY: readonly Finger[] = [];
 
