@@ -12,8 +12,14 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+if (!import.meta.dirname) {
+  console.log("단계 점검 · Node 20.11 이상이 필요하다");
+  process.exit(2);
+}
 const ROOT = join(import.meta.dirname, "..");
 const SELF = "scripts/stage-check.mjs";
+/** 가이드의 끝에서 쓰는 검증 기록. 이 도구와 함께 지문에서 뺀다. */
+const RECORD = "STAGE_3D_VERIFICATION.md";
 const QUICK = process.argv.includes("--quick");
 
 /** 이 작업에서 한 글자도 바뀌면 안 되는 음악 규칙 파일과, 기준 커밋 ddf703b에서의 깃 해시 */
@@ -213,13 +219,13 @@ else {
   if (!auto || !flare) fail("숫자", "stageGate.ts의 STAGE_AUTO나 STAGE_FLARE를 읽지 못했다");
 }
 
-// 9. 지문: 이 도구를 뺀 모든 파일의 내용으로 만든다. 같은 지문이면 한 글자도 다르지 않다.
+// 9. 지문: 이 도구와 검증 기록을 뺀 모든 파일의 내용으로 만든다. 같은 지문이면 한 글자도 다르지 않다.
 {
   const tree = git("ls-tree", "-r", "-z", "HEAD");
   if (tree.code !== 0) parts.push("지문 없음(깃 저장소가 아니다)");
   else {
     // 한 줄은 "내용의 해시<탭>경로". 실행 권한 같은 파일 모드는 넣지 않는다.
-    const lines = tree.stdout.split("\0").filter((line) => line && !line.endsWith(`\t${SELF}`)).map((line) => line.slice(line.indexOf(" blob ") + 6));
+    const lines = tree.stdout.split("\0").filter((line) => line && !line.endsWith(`\t${SELF}`) && !line.endsWith(`\t${RECORD}`)).map((line) => line.slice(line.indexOf(" blob ") + 6));
     const digest = (rows) => createHash("sha256").update(rows.join("\n")).digest("hex").slice(0, 12);
     const print = digest(lines);
     const key = `n${Number(named)}s${stage}`;
@@ -230,7 +236,9 @@ else {
       const rest = lines.filter((line) => !line.endsWith(`\t${GATE_TEST}`)).map((line) => (line.endsWith(`\t${GATE}`) ? `${shape}\t${GATE}` : line));
       if (gate.code === 0 && KNOWN_BUT_NUMBERS[key] === digest(rest)) verdict = "숫자 말고는 가이드와 같음";
     }
-    const dirty = git("status", "--porcelain").stdout.split("\n").filter(Boolean).length;
+    // 깃이 아는 파일의 변경과, 코드 폴더에 새로 생긴 파일만 센다. 저장소 폴더에 둔 가이드 문서나 묶음은 세지 않는다.
+    const changed = (...args) => git("status", "--porcelain", ...args).stdout.split("\n").filter(Boolean);
+    const dirty = new Set([...changed("--untracked-files=no"), ...changed("--untracked-files=all", "--", "src", "tests", "public", "scripts")]).size;
     parts.push(`지문 ${print} ${verdict}${dirty ? ` · 커밋 안 한 파일 ${dirty}(지문은 마지막 커밋의 것)` : ""}`);
   }
 }
