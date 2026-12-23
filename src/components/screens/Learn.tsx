@@ -268,7 +268,7 @@ export function Learn({ keyName, recap = false, onDone, onBack, onRulebook, onTe
         </div>}
       </div>
       <div className="h-[clamp(132px,43%,340px)] shrink-0 rounded-b-lg rounded-t-sm border-t-4 border-[#78523d] bg-[#17282d] p-[2px] shadow-[0_4px_0_#38271d,0_8px_10px_#0005]" aria-label="음을 놓고 옮기는 건반">
-        <Keyboard looks={looks} marks={marks} labels={labels} fingers={shownFingers} onFingersChange={changeHand}
+        <Keyboard looks={looks} marks={marks} labels={labels} fingers={shownFingers} chord={step.chord} fromChord={step.previousChord} onFingersChange={changeHand}
           disabled={state.status !== "solving"||guide||!!playingSource} onNotice={sayNotice} movementMode={inputMode} onSelectionChange={setSelected} onInteractionEnd={checkpoint} />
       </div>
       <p className="hidden shrink-0 text-center text-xs text-[var(--muted)] [@media(pointer:fine)]:block">{LEARN_TEXT.keyboardHelp}</p>

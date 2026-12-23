@@ -1,6 +1,7 @@
 "use client";
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { KEYBOARD_HIGH, KEYBOARD_LOW, isBlackKey, midiName } from "@/lib/music";
+import { KEYBOARD_HIGH, KEYBOARD_LOW, isBlackKey, type Chord } from "@/lib/music";
+import { keyNameFor } from "@/lib/keyNames";
 import { fingerAt, moveFinger, placeFinger, removeFinger, placeNextWhite, type Finger, type FingerId, type FingerResult } from "@/lib/fingers";
 import { FINGER_TEXT } from "@/lib/strings";
 import { WHITE_KEYS } from "@/lib/voiceView";
@@ -18,14 +19,17 @@ export interface KeyboardProps {
   movementMode?: "direct" | "select";
   onInteractionEnd?: () => void;
   onSelectionChange?: (id?: FingerId) => void;
+  /** 음 이름의 철자를 정하는 코드: 지금 잡을 코드와 아직 쥐고 있는 앞 코드. 둘 다 없으면 검은건반은 샵으로 적는다. */
+  chord?: Chord | null;
+  fromChord?: Chord | null;
 }
 const WHITES = WHITE_KEYS;
 const BLACKS = Array.from({ length: KEYBOARD_HIGH - KEYBOARD_LOW + 1 }, (_, i) => i + KEYBOARD_LOW).filter(isBlackKey)
   .map((midi) => ({ midi, at: WHITES.indexOf(midi + 1) }));
-function defaultLabel(midi: number, mode: LabelMode): string | null {
+type NameOf = (midi: number, withOctave?: boolean) => string;
+function defaultLabel(midi: number, mode: LabelMode, nameOf: NameOf): string | null {
   if (mode === "none") return null;
-  const name = midiName(midi);
-  return mode === "c" ? (midi % 12 === 0 ? name : null) : name.replace(/\d+$/, "");
+  return mode === "c" ? (midi % 12 === 0 ? nameOf(midi) : null) : nameOf(midi, false);
 }
 const color: Record<KeyLook, string> = {
   pressed: "bg-[var(--brass)] text-[#1b1405]",
@@ -41,7 +45,8 @@ const SYMBOL: Partial<Record<KeyLook, string>> = { reveal: "●", right: "✓", 
 type Pointer = { id: FingerId; origin: number; existing: boolean; moved: boolean };
 const EMPTY: readonly Finger[] = [];
 
-function KeyboardImpl({ looks = {}, marks = {}, labels, disabled, fingers = EMPTY, onFingersChange, onNotice, movementMode = "direct", onInteractionEnd, onSelectionChange }: KeyboardProps) {
+function KeyboardImpl({ looks = {}, marks = {}, labels, disabled, fingers = EMPTY, onFingersChange, onNotice, movementMode = "direct", onInteractionEnd, onSelectionChange, chord, fromChord }: KeyboardProps) {
+  const nameOf: NameOf = (midi, withOctave = true) => keyNameFor(midi, chord, fromChord, withOctave);
   const root = useRef<HTMLDivElement>(null);
   const live = useRef<readonly Finger[]>(fingers);
   const selected = useRef<FingerId | undefined>(undefined);
@@ -212,19 +217,19 @@ function KeyboardImpl({ looks = {}, marks = {}, labels, disabled, fingers = EMPT
   const renderKey = (m: number, black = false, at = 0) => {
     const finger = fingerAt(fingers, m);
     const look = looks[m] || (finger ? "pressed" : undefined);
-    const label = marks[m] ?? defaultLabel(m, labels);
+    const label = marks[m] ?? defaultLabel(m, labels, nameOf);
     const ink = look && look !== "departed" ? color[look] : (black ? "bg-[var(--key-black)] text-[#cdd1e3]" : "bg-[var(--ivory)] text-[#4c4c60]");
     const role = look && SYMBOL[look];
     const selectedKey = !!finger && selectedId === finger.id && (keyboardUsed || movementMode === "select");
     const keyBody = (
       <>
         {finger && <span className={`pointer-events-none absolute left-1/2 z-10 grid -translate-x-1/2 place-items-center rounded-full border-2 border-[#614320] bg-[#f3bd75] px-0.5 text-[clamp(8px,1.3vw,13px)] leading-[1.5] font-bold text-[#162025] shadow-sm ${selectedKey ? "outline-2 outline-white" : ""}`}
-          style={{ top: black ? "36%" : "61%" }} aria-hidden="true">{midiName(m)}</span>}
+          style={{ top: black ? "36%" : "61%" }} aria-hidden="true">{nameOf(m)}</span>}
         {role && <span className="pointer-events-none mb-1 text-sm leading-none" aria-hidden="true">{role}</span>}
         <span className="pointer-events-none min-h-[12px]">{marks[m] ? (/^[137]$/.test(marks[m]) ? marks[m] + "음" : marks[m]) : label}</span>
       </>
     );
-    return <button key={m} type="button" data-midi={m} aria-label={`${midiName(m)}${finger ? ", 눌림" : ""}${marks[m] ? `, ${marks[m].replace(/^([137])$/,"$1음")}` : ""}${look==="shared"?", 유지":look==="wrong"?", 수정":""}`} aria-pressed={!!finger}
+    return <button key={m} type="button" data-midi={m} aria-label={`${nameOf(m)}${finger ? ", 눌림" : ""}${marks[m] ? `, ${marks[m].replace(/^([137])$/,"$1음")}` : ""}${look==="shared"?", 유지":look==="wrong"?", 수정":""}`} aria-pressed={!!finger}
         aria-disabled={disabled || undefined} onClick={(e) => { if (e.detail === 0) activate(m); }}
         className={black
           ? "absolute top-0 z-[2] flex h-[60%] justify-center rounded-b-md"
@@ -239,7 +244,7 @@ function KeyboardImpl({ looks = {}, marks = {}, labels, disabled, fingers = EMPT
       onPointerCancel={(e) => {if(pointers.current.delete(e.pointerId)) props.current.onInteractionEnd?.();}} onLostPointerCapture={(e) => {if(pointers.current.delete(e.pointerId)) props.current.onInteractionEnd?.();}}>
     <div className="absolute inset-0 flex">{WHITES.map((m) => renderKey(m))}</div>
     {BLACKS.map(({ midi, at }) => renderKey(midi, true, at))}
-    {keyboardUsed && selectedId !== undefined && fingers.some(f=>f.id===selectedId) && <span role="status" className="pointer-events-none absolute top-0 right-1 z-[3] rounded-b bg-[#182c32] px-2 text-[12px] font-bold text-[#fff4df]">선택 {selectedId} · {midiName(fingers.find(f=>f.id===selectedId)!.midi)}</span>}
+    {keyboardUsed && selectedId !== undefined && fingers.some(f=>f.id===selectedId) && <span role="status" className="pointer-events-none absolute top-0 right-1 z-[3] rounded-b bg-[#182c32] px-2 text-[12px] font-bold text-[#fff4df]">선택 {selectedId} · {nameOf(fingers.find(f=>f.id===selectedId)!.midi)}</span>}
   </div>;
 }
 

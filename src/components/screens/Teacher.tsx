@@ -109,7 +109,7 @@ export function Teacher({ onBack }: { onBack: () => void }) {
     </div>
     {stage === 2 && !frame && <div className="h-11 shrink-0 px-[2px]" aria-label="건반에 정렬된 이음 경로"><VoiceRibbon view={voiceView(from, to, source, goal)}/></div>}
     <div className="h-[clamp(115px,34%,270px)] shrink-0 rounded-xl bg-[#0b1515] p-[2px]" aria-label="시범용 건반">
-      <Keyboard looks={looks} marks={marks} labels="all" disabled />
+      <Keyboard looks={looks} marks={marks} labels="all" chord={goal} fromChord={source} disabled />
     </div>
   </section>;
 }

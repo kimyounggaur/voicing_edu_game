@@ -188,7 +188,7 @@ export function Review({problem, onBack, onNext}: {problem:ReviewProblem;onBack:
     </div>
     <div className="h-[clamp(114px,38%,296px)] shrink-0 flex flex-col" aria-label={interactive?"복습 입력 건반":"이음 재생 건반"}>
       <div className="h-9 shrink-0" aria-hidden={!ribbon}><VoiceRibbon view={ribbon}/></div>
-      <div className="flex-1 min-h-0"><Keyboard key={keyboardVersion} labels={labels} marks={marks} looks={looks} fingers={keyboardActive?session.draft:fingersForHand(shown)}
+      <div className="flex-1 min-h-0"><Keyboard key={keyboardVersion} labels={labels} marks={marks} looks={looks} chord={problem.target} fromChord={problem.source} fingers={keyboardActive?session.draft:fingersForHand(shown)}
         disabled={!keyboardActive} onFingersChange={keyboardActive?applyDraft:undefined} onNotice={keyboardActive?setNotice:undefined} movementMode={movementMode} onSelectionChange={setSelection}/></div>
     </div>
   </main>;

@@ -225,7 +225,7 @@ export function Rulebook({ onBack, lessonKey, initialPage = 0, initialMode = 0 }
     </div>
     {(([2, 3].includes(page) && mode === 1) || page === 6) && !isPlaying && <div className="h-11 shrink-0 px-[2px]" aria-label="이음 경로"><VoiceRibbon view={page === 6 ? voiceView(mode ? closeStart : farStart, (mode ? close : far).hands[0], first.source, first.goal) : voiceView(first.from, first.to, first.source, first.goal)} /></div>}
     <div className="h-[clamp(116px,31%,235px)] shrink-0 rounded-xl bg-[#0b1515] p-[2px]" aria-label="예시 건반 삽화">
-      <Keyboard looks={looks} marks={marks} labels="all"
+      <Keyboard looks={looks} marks={marks} labels="all" chord={first.goal} fromChord={first.source}
         disabled={page !== 7 || exercise === "done" || isPlaying}
         fingers={page === 7 && !isPlaying ? edited : undefined}
         onFingersChange={page === 7 ? (next, note) => { setEdited(next); setFeedback(null); if (note !== undefined) { piano.unlock(); piano.play(note); } } : undefined}

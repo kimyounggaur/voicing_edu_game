@@ -16,6 +16,7 @@ import { buildPicker } from "@/lib/picker";
 import { notesForFingers, type Finger } from "@/lib/fingers";
 import { CHORDS_BY_ID, roleFor } from "@/lib/music";
 import { feedbackText, judge, movementText } from "@/lib/grade";
+import { chordBeingPrepared } from "@/lib/keyNames";
 import { barsForChord, stageForCombo } from "@/lib/score";
 import { trailHands, voiceTrail } from "@/lib/voiceTrail";
 import { GAME_T, T } from "@/lib/strings";
@@ -291,7 +292,7 @@ export function Game({onEnd,onQuit}:{onEnd:(r:RoundResult)=>void;onQuit:(r:Round
         {[0,1,2,3].map(i=><span key={i} aria-current={i===activeBeat?"step":undefined} className={`studio-beat ${i===0?"is-downbeat":""} ${i===activeBeat?"is-current":""}`}>{i+1}</span>)}
       </div>}
       <div className="studio-game-keyboard">
-        <Keyboard labels={labels} looks={looks} marks={marks} fingers={fingers} disabled={phase==="paused"||phase==="ended"} onFingersChange={handChange} onNotice={setNotice}/>
+        <Keyboard labels={labels} looks={looks} marks={marks} fingers={fingers} chord={chordBeingPrepared(state)} fromChord={state.voicedChord} disabled={phase==="paused"||phase==="ended"} onFingersChange={handChange} onNotice={setNotice}/>
       </div>
       </div>
 
